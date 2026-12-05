@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '3';
+const ART_VER = '4';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt',
@@ -111,4 +111,39 @@ function iconFor(ch, losing) {
   }
   if (losing) return { img: tinted('lose_' + ch, base, 'rgba(120,40,160,.45)'), fake: true };
   return { img: base, fake: false };
+}
+
+// ===================== official Boyfriend (Sparrow atlas, loaded from the Funkin' Crew's public repo) =====================
+// The game's art licence does not allow re-hosting the files, so they are NOT copied into this repo: the browser loads
+// BOYFRIEND.png + BOYFRIEND.xml and the BF health icon straight from FunkinCrew/funkin.assets on GitHub at start-up.
+// If that fails (offline first run, blocked), the game falls back to the hand-coded Boyfriend in art/bf_*.png.
+const OFFICIAL_BASE = 'https://raw.githubusercontent.com/FunkinCrew/funkin.assets/main/';
+const OFFBF = { ok: false, img: null, anims: {}, base: null };
+// animation offsets from the base game's Character setup (idle -5,0 / left 12,-6 / down -10,-50 / up -29,27 / right -38,-7 ...)
+const BF_ANIMS = {
+  idle: ['BF idle dance', -5, 0], left: ['BF NOTE LEFT', 12, -6], down: ['BF NOTE DOWN', -10, -50], up: ['BF NOTE UP', -29, 27], right: ['BF NOTE RIGHT', -38, -7],
+  leftmiss: ['BF NOTE LEFT MISS', 12, 24], downmiss: ['BF NOTE DOWN MISS', -11, -19], upmiss: ['BF NOTE UP MISS', -29, 27], rightmiss: ['BF NOTE RIGHT MISS', -30, 21], hey: ['BF HEY!!', 7, 4],
+};
+function loadImgCORS(url) { return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + url)); i.src = url; }); }
+async function loadOfficialBF() {
+  try {
+    const [xmlText, img] = await Promise.all([
+      fetch(OFFICIAL_BASE + 'shared/images/characters/BOYFRIEND.xml').then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
+      loadImgCORS(OFFICIAL_BASE + 'shared/images/characters/BOYFRIEND.png'),
+    ]);
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), by = {};
+    for (const st of doc.querySelectorAll('SubTexture')) { const nm = st.getAttribute('name'), base = nm.replace(/\d+$/, ''); (by[base] = by[base] || []).push({ nm, el: st }); }
+    for (const [key, [prefix, ox, oy]] of Object.entries(BF_ANIMS)) {
+      const list = (by[prefix] || []).sort((a, b) => a.nm.localeCompare(b.nm)); if (!list.length) throw new Error('missing ' + prefix);
+      OFFBF.anims[key] = list.map(({ el }) => { const n = a => +(el.getAttribute(a) || 0), w = n('width'), h = n('height');
+        // flixel: trimmed picture is drawn at (-frameX, -frameY) inside the frame box; the animation offset then shifts the whole box
+        return { sx: n('x'), sy: n('y'), w, h, dx: -n('frameX') - ox, dy: -n('frameY') - oy }; });
+    }
+    OFFBF.img = img; const f0 = OFFBF.anims.idle[0]; OFFBF.base = { x: f0.dx + f0.w / 2, y: f0.dy + f0.h, h: f0.h + 28 }; // feet-centre of the idle pose
+    try { // health icon (2 frames: normal / losing), flipped so it faces left like the in-game player icon
+      const ic = await loadImgCORS(OFFICIAL_BASE + 'preload/images/icons/icon-bf.png');
+      for (const [i, key] of [[0, 'icon_bf'], [1, 'icon_bf_lose']]) { const c = document.createElement('canvas'); c.width = c.height = 150; const x = c.getContext('2d'); x.translate(150, 0); x.scale(-1, 1); x.drawImage(ic, i * 150, 0, 150, 150, 0, 0, 150, 150); ART[key] = c; }
+    } catch (e) { console.warn('official icon unavailable', e.message); }
+    OFFBF.ok = true;
+  } catch (e) { console.warn('official Boyfriend unavailable, using the built-in drawing:', e.message); }
 }

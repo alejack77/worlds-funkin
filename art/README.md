@@ -31,3 +31,9 @@ Missing pose files are faked from the idle drawing (tilt / squash / stretch / fl
 - All poses of one character should be drawn on the same size canvas with the feet in the same place (like FNF sprite sheets);
   the game crops them together so they line up.
 - After changing art or code, run `python3 tools/make_sw.py <new build number>` before publishing so every visitor gets the new build.
+
+## Boyfriend (official)
+The game uses the official Boyfriend from the Funkin' Crew, loaded at run time from their public repo (not bundled, licence reasons; see ../README.md). `art/bf_*.png` and `icon_bf*.png` are only the offline fallback.
+
+## Night / forest
+The forest background is drawn in code (`forest.js`). To replace a stage with your own painting, drop `bg_song1.png`..`bg_song4.png` (1920x1080) in this folder; the NIGHT difficulty uses stage 5, `bg_song5.png`.

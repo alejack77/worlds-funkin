@@ -46,6 +46,7 @@ function drawChar(ch, x, y, face, anim, beatPh, now) {
   let pose = live ? anim.pose : 'idle';
   const flip = (C.faces === 'right' && face === 'left') || (C.faces === 'left' && face === 'right');
   if (flip && (pose === 'left' || pose === 'right')) pose = pose === 'left' ? 'right' : 'left'; // mirrored: swap sides
+  if (ch === 'bf' && OFFBF.ok) return drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now);
   const pi = poseImg(ch, pose); if (!pi.img) return;
   const idle = ART[ch + '_idle'] || pi.img; const s = C.h / idle.height;
   let sx = 1, sy = 1, rot = 0, dx = 0, dy = 0;
@@ -79,6 +80,23 @@ function drawChar(ch, x, y, face, anim, beatPh, now) {
     const f = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35);
     if (f > 0.02) { const key = 'missfx_' + ch; const tc = MISSFX[key] || (MISSFX[key] = tinted(key, pi.img, 'rgba(128,40,210,.62)')); g.globalAlpha = f; g.drawImage(tc, -pi.img.width / 2, -pi.img.height); g.globalAlpha = 1; }
   }
+  if (G && G.night) { const nk = 'moon_' + ch + '_' + pose, tc = MISSFX[nk] || (MISSFX[nk] = tinted(nk, pi.img, 'rgba(70,90,230,1)')); g.globalAlpha = 0.25; g.drawImage(tc, -pi.img.width / 2, -pi.img.height); g.globalAlpha = 1; } // moonlight
+  g.restore();
+}
+// The real Boyfriend by the Funkin' Crew: Sparrow atlas frames at 24fps, with the base game's per-animation offsets (art.js loadOfficialBF)
+function drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now) {
+  let key = 'idle';
+  if (live) key = pose === 'taunt' ? 'hey' : pose === 'miss' ? ((flip ? ({ left: 'right', right: 'left' }[anim.dir] || anim.dir) : anim.dir) || 'left') + 'miss' : pose;
+  const list = OFFBF.anims[key] || OFFBF.anims.idle; let fi;
+  if (key === 'idle') fi = Math.min(list.length - 1, Math.floor(beatPh * (G && G.S ? G.S.beat : 0.47) * 24)); // one idle cycle per beat
+  else { const age = now - anim.t; fi = Math.min(list.length - 1, Math.floor(age * 24)); if (anim.hold && key !== 'hey' && live && fi >= list.length - 1) fi = Math.max(0, list.length - 2 + (Math.floor(now * 24) % 2)); }
+  const f = list[Math.max(0, Math.min(list.length - 1, fi | 0))] || list[0], s = C.h * 0.88 / OFFBF.base.h;
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(x, y); g.scale((flip ? -1 : 1) * s, s);
+  const px = f.dx - OFFBF.base.x, py = f.dy - OFFBF.base.y;
+  g.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, px, py, f.w, f.h);
+  const tint = (col, a, k) => { let c = MISSFX[k]; if (!c) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
+  if (live && pose === 'miss') { const age = now - anim.t, fl = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35); if (fl > 0.02) tint('rgba(128,40,210,1)', 0.62 * fl, 'offmiss'); }
+  if (G && G.night) tint('rgba(70,90,230,1)', 0.25, 'offnight');
   g.restore();
 }
 function drawIcon(ch, x, y, size, losing, flip) {
@@ -108,42 +126,14 @@ function arrowCanvas(lane, kind) { // kind: note | strum | press | confirm
   return (ARROW_CACHE[key] = c);
 }
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255; const t = f < 0 ? 0 : 255, p = Math.abs(f); r = Math.round((t - r) * p + r); gg = Math.round((t - gg) * p + gg); b = Math.round((t - b) * p + b); return `rgb(${r},${gg},${b})`; }
-// ---------- stage (drawn in code, Sonic-Jam-ish: starry night, city scaffolding, orange striped floor)
-const STAGE_PAL = [
-  { sky: ['#1a2a7a', '#5a3bb0'], city: '#2b2766', city2: '#3d3787', floor: ['#ff9b2e', '#ffcc3a'], lights: '#ffe680' },
-  { sky: ['#40206e', '#e0607a'], city: '#3a2160', city2: '#5a2f7a', floor: ['#ff7f3a', '#ffbf48'], lights: '#ffd080' },
-  { sky: ['#5a4a10', '#b8a040'], city: '#6a5a20', city2: '#8a7838', floor: ['#e8c040', '#fff080'], lights: '#fffbe0' },
-  { sky: ['#05040f', '#2a1046'], city: '#120d24', city2: '#1e1438', floor: ['#5a2ad0', '#2a1a6a'], lights: '#ff60ff', split: true },
-];
-const STARS = []; { const R = rng(99); for (let i = 0; i < 90; i++) STARS.push([R() * 1100 - 70, R() * 300, R() * 2 + 1, Math.floor(R() * 5), R() * 6]); }
+// ---------- stage: layered code-drawn forest (forest.js)
 function drawStage(si, camX, t, beatPh) {
   const art = ART['bg_song' + (si + 1)];
   if (art) { const k = Math.max(VW / art.width, VH / art.height) * 1.08; g.drawImage(art, -camX * 0.3 + (VW - art.width * k) / 2, (VH - art.height * k) / 2, art.width * k, art.height * k); return; }
-  const P = STAGE_PAL[si] || STAGE_PAL[0];
-  const gr = g.createLinearGradient(0, 0, 0, 380); gr.addColorStop(0, P.sky[0]); gr.addColorStop(1, P.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
-  if (P.split) { g.fillStyle = 'rgba(60,80,255,.25)'; g.fillRect(0, 0, VW / 2, 380); for (let i = 0; i < 6; i++) { g.strokeStyle = ['#ff3c3c', '#ffa028', '#fff03c', '#3cdc5a', '#3ca0ff', '#aa50ff'][i]; g.lineWidth = 2; g.beginPath(); let yy = 0, xx = VW / 2 + i * 3; g.moveTo(xx, 0); while (yy < 380) { yy += 30; xx += Math.sin(yy * 0.1 + i) * 10; g.lineTo(xx, yy); } g.stroke(); } }
-  const SPK = ['#ffffff', '#ff6ad5', '#6ae0ff', '#ffe96a', '#9cff6a'];
-  for (const [x, y, r, c, ph] of STARS) { const tw = 0.5 + 0.5 * Math.sin(t * 3 + ph); g.fillStyle = SPK[c]; const xx = x - camX * 0.1;
-    if (r > 2.4) { g.globalAlpha = 0.5 + tw * 0.5; g.fillRect(xx - r * 2 * tw, y - 1, r * 4 * tw, 2); g.fillRect(xx - 1, y - r * 2 * tw, 2, r * 4 * tw); g.globalAlpha = 1; } else g.fillRect(xx, y, r, r); }
-  // city skyline
-  const R = rng(5 + si); let x = -60 - camX * 0.2;
-  while (x < VW + 60) { const w = 50 + R() * 70, h = 90 + R() * 160; g.fillStyle = P.city; g.fillRect(x, 380 - h, w, h);
-    g.fillStyle = P.lights; for (let wy = 380 - h + 12; wy < 370; wy += 18) for (let wx = x + 8; wx < x + w - 10; wx += 14) if (R() < 0.35) g.fillRect(wx, wy, 6, 8); x += w + 6; }
-  // scaffolding / truss rig
-  const sx = -camX * 0.35; g.strokeStyle = P.city2; g.lineWidth = 6;
-  for (const px of [120, 840]) { g.strokeRect(px + sx - 20, 90, 40, 300); for (let yy = 90; yy < 390; yy += 40) { g.beginPath(); g.moveTo(px + sx - 20, yy); g.lineTo(px + sx + 20, yy + 40); g.stroke(); } }
-  g.fillStyle = P.city2; g.fillRect(100 + sx, 80, 760, 16); g.strokeStyle = NAVY; g.lineWidth = 3; g.strokeRect(100 + sx, 80, 760, 16);
-  for (let i = 0; i < 6; i++) { const lx = 170 + i * 125 + sx, on = Math.floor(t * 2 + i) % 2; g.fillStyle = NAVY; g.fillRect(lx - 9, 96, 18, 16);
-    g.fillStyle = on ? 'rgba(255,240,150,.18)' : 'rgba(255,120,220,.12)'; g.beginPath(); g.moveTo(lx - 8, 112); g.lineTo(lx + 8, 112); g.lineTo(lx + 60 * (i % 2 ? 1 : -1) + 70, 420); g.lineTo(lx + 60 * (i % 2 ? 1 : -1) - 70, 420); g.fill(); }
-  // striped floor
-  const fy = 380; g.save(); g.beginPath(); g.rect(0, fy, VW, VH - fy); g.clip();
-  g.fillStyle = P.floor[0]; g.fillRect(0, fy, VW, VH - fy); g.fillStyle = P.floor[1];
-  const off = (-camX * 0.9) % 60; for (let i = -10; i < 30; i++) { const bx = i * 60 + off; g.beginPath(); g.moveTo(bx, fy); g.lineTo(bx + 30, fy); g.lineTo(bx - 50, VH); g.lineTo(bx - 80, VH); g.fill(); }
-  g.restore(); g.fillStyle = NAVY; g.fillRect(0, fy - 4, VW, 8);
-  const gl = g.createLinearGradient(0, fy, 0, VH); gl.addColorStop(0, 'rgba(255,255,255,.18)'); gl.addColorStop(1, 'rgba(0,0,40,.25)'); g.fillStyle = gl; g.fillRect(0, fy + 4, VW, VH - fy);
+  drawForest(si, camX, t, beatPh); // forest.js
 }
 // ---------- gameplay
-const DIFFS = ['EASY', 'NORMAL', 'HARD'];
+const DIFFS = ['EASY', 'NORMAL', 'HARD', 'NIGHT'], DIFF_COL = ['#9cff6a', YEL, '#ff5a6a', '#b48cff'];
 const WIN = { sick: 0.045, good: 0.09, bad: 0.135, miss: 0.16 };
 const PTS = { sick: 350, good: 200, bad: 50 };
 const ACC = { sick: 1, good: 0.75, bad: 0.35 };
@@ -164,7 +154,8 @@ function filterNotes(notes, diff, def) {
 }
 function startSong(idx, diff, opts = {}) {
   auUnlock(); const ac = AU.ac;
-  const def = SONGS[idx], S = buildSong(def);
+  if (diff === 3 && idx !== 0) diff = 2;               // NIGHT exists only for Glubbb Glubbb; the other songs play their Hard chart
+  const def = diff === 3 ? SONG_NIGHT : SONGS[idx], S = buildSong(def);
   const asGlubbb = !!opts.asGlubbb;
   let player = asGlubbb ? 'glubbb' : 'bf', opp = def.opp, partner = null;
   if (def.team) partner = asGlubbb ? 'bf' : 'glubbb';
@@ -173,8 +164,11 @@ function startSong(idx, diff, opts = {}) {
   const buses = { music: ac.createGain(), p: ac.createGain(), o: ac.createGain() };
   buses.music.gain.value = 0.8; buses.p.gain.value = 1; buses.o.gain.value = 0.9;
   for (const k in buses) buses[k].connect(AU.master);
+  let fx = null; if (def.night) { // night: a dotted-eighth echo on everything, for the spooky tail
+    const d = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); d.delayTime.value = 60 / def.bpm * 0.75; fb.gain.value = 0.34; wet.gain.value = 0.22;
+    for (const k in buses) buses[k].connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(AU.master); fx = [d, fb, wet]; }
   G = window.G = {
-    mode: opts.mode || 'free', idx, diff, def, S, notes: filterNotes(S.notes, diff, def), player, opp, partner, asGlubbb, buses,
+    mode: opts.mode || 'free', idx, diff, def, S, notes: filterNotes(S.notes, diff, def), player, opp, partner, asGlubbb, buses, fx, songId: SONGS[idx].id, night: !!def.night,
     voices: { player: CHARS[player].voice, opp: CHARS[opp].voice, partner: partner ? CHARS[partner].voice : 'bf' },
     startAt: ac.currentTime + 0.4, ei: 0, health: 0.5, score: 0, combo: 0, maxCombo: 0, misses: 0, hits: 0, accSum: 0, judged: 0,
     counts: { sick: 0, good: 0, bad: 0 }, anims: {}, pressed: [false, false, false, false], strumFx: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -187,6 +181,7 @@ function startSong(idx, diff, opts = {}) {
 function stopMusic() {
   if (!G || !G.buses) return; const ac = AU.ac, t = ac.currentTime;
   for (const k in G.buses) { const b = G.buses[k]; try { b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => b.disconnect(), 400); } catch (e) {} }
+  if (G.fx) { const fx = G.fx; try { fx[2].gain.setTargetAtTime(0, t, 0.05); } catch (e) {} setTimeout(() => fx.forEach(n => { try { n.disconnect(); } catch (e) {} }), 1500); G.fx = null; }
   G.buses = null;
 }
 let _lastAc = 0, _lastPerf = 0;
@@ -205,7 +200,7 @@ function pump() {
 setInterval(pump, 25);
 function sectionAt(t) { const bar = t / G.S.bar; let cur = G.S.sections[0]; for (const s of G.S.sections) if (bar >= s.bar0) cur = s; return cur; }
 function singerChar(singer) { return singer === 'opp' ? G.opp : singer === 'partner' ? G.partner : G.player; }
-function setAnim(ch, pose, dur, hold) { const now = performance.now() / 1000; G.anims[ch] = { pose, t: now, until: now + dur, hold: !!hold }; }
+function setAnim(ch, pose, dur, hold, dir) { const now = performance.now() / 1000; G.anims[ch] = { pose, t: now, until: now + dur, hold: !!hold, dir }; }
 function judge(dt) { const a = Math.abs(dt); return a <= WIN.sick ? 'sick' : a <= WIN.good ? 'good' : a <= WIN.bad ? 'bad' : null; }
 function popup(text, col, big) { G.popups.push({ text, col, big, t: performance.now() / 1000 }); if (G.popups.length > 6) G.popups.shift(); }
 function voiceOn(on) { if (!G.buses) return; const t = AU.ac.currentTime; G.buses.p.gain.setTargetAtTime(on ? 1 : 0, t, 0.015); }
@@ -221,7 +216,7 @@ function hitNote(n, t) {
 }
 function missNote(n) {
   n.missed = true; n.done = true; G.misses++; G.combo = 0; G.judged++; G.score -= 10; G.health -= 0.045;
-  voiceOn(false); sfx('miss'); setAnim(n.singer === 'partner' ? G.partner : G.player, 'miss', 0.45); popup('MISS', '#ff5a6a');
+  voiceOn(false); sfx('miss'); setAnim(n.singer === 'partner' ? G.partner : G.player, 'miss', 0.45, false, DIRS[n.lane]); popup('MISS', '#ff5a6a');
 }
 function lanePress(l) {
   if (!G || state !== 'play' || G.paused || G.over) return;
@@ -292,7 +287,7 @@ function finishSong() {
   if (G.ended) return; G.ended = true; if (G.taunt.chain) endChain(false); stopMusic();
   const r = { idx: G.idx, name: G.def.name, score: G.score, acc: accuracy(), misses: G.misses, maxCombo: G.maxCombo, counts: G.counts, chains: G.taunt.chains.slice(), tauntBonus: G.taunt.bonus, bot: G.bot, asGlubbb: G.asGlubbb, diff: G.diff };
   r.rank = rankFor(r); RESULT = r;
-  if (!r.bot) { const key = G.def.id + ':' + G.diff + (G.asGlubbb ? ':g' : ''); const b = SAVE.best[key]; if (!b || b.score < r.score) SAVE.best[key] = { score: r.score, rank: r.rank }; save(); }
+  if (!r.bot) { const key = G.songId + ':' + G.diff + (G.asGlubbb ? ':g' : ''); const b = SAVE.best[key]; if (!b || b.score < r.score) SAVE.best[key] = { score: r.score, rank: r.rank }; save(); }
   if (G.mode === 'story') WEEK.results.push(r);
   state = 'results'; stateT = performance.now() / 1000; sfx('confirm');
 }
@@ -404,6 +399,7 @@ function drawWorld(si, t, beatPh, now) {
   [1, 2, 0, 3].forEach(i => { const c = crowd[i], im = ART[c]; if (!im) return; const b = Math.exp(-((beatPh + i * 0.5) % 1) * 5); const k = ch[i] / im.height;
     g.save(); g.imageSmoothingEnabled = true; g.translate(cx[i], cy[i] - b * 8); g.rotate((i % 2 ? 1 : -1) * 0.04 * b); g.scale(i % 2 ? -k : k, k * (1 - b * 0.06)); g.drawImage(im, -im.width / 2, -im.height); g.restore(); });
   // speakers (GF spot)
+  drawLog(485, 424);
   const sp = ART.speakers; if (sp) { const k = 0.9; g.drawImage(sp, 485 - sp.width * k / 2, 425 - sp.height * k, sp.width * k, sp.height * k + (beatPh < 0.15 ? 3 : 0)); }
   const A = G ? G.anims : {};
   if (G) {
@@ -411,6 +407,7 @@ function drawWorld(si, t, beatPh, now) {
     if (team) { drawChar(G.opp, 485, 335, 'right', A[G.opp], beatPh, now); drawChar(G.partner, 600, 480, 'left', A[G.partner], beatPh, now); drawChar(G.player, 780, 482, 'left', A[G.player], beatPh, now); }
     else { drawChar(G.opp, 230, 480, 'right', A[G.opp], beatPh, now); drawChar(G.player, 740, 482, 'left', A[G.player], beatPh, now); }
   }
+  g.translate(camX * 0.9, 0); drawForestFront(si, camX, now);
   g.restore();
 }
 function drawNotes(t) {
@@ -478,7 +475,7 @@ function drawHUD(t, now) {
 const TAUNT_BTN = { x: VW / 2, y: VH * 0.5, r: 44 };
 function beatPhase(t) { if (!G) return 0; const b = t / G.S.beat; return ((b % 1) + 1) % 1; }
 // ---------- drawing: menus
-function menuBg(now) { drawStage(0, Math.sin(now * 0.3) * 40, now, menuBeat()); g.fillStyle = 'rgba(27,24,70,.35)'; g.fillRect(0, 0, VW, VH); }
+function menuBg(now) { drawStage((state === 'story' || (state === 'freeplay' && sel === 0)) && diffSel === 3 ? 4 : 0, Math.sin(now * 0.3) * 40, now, menuBeat()); g.fillStyle = 'rgba(27,24,70,.35)'; g.fillRect(0, 0, VW, VH); }
 function logo(y, now) {
   const b = 1 + Math.max(0, 1 - menuBeat() * 4) * 0.05;
   g.save(); g.translate(VW / 2, y); g.scale(b, b); g.rotate(-0.04);
@@ -497,8 +494,10 @@ function drawMenus(now) {
     drawChar('glubbb', 250, 500, 'right', null, bp, now); drawChar('bf', 720, 500, 'left', null, bp, now);
     txt('GLUBBB WEEK', VW / 2, 268, 30, '#fff', 'center');
     if (Math.floor(now * 2) % 2) txt(IS_TOUCH ? 'TAP TO PLAY' : 'PRESS ENTER', VW / 2, 330, 30, YEL, 'center');
-    txt('a WORLDS rhythm mod', VW / 2, VH - 22, 14, '#ccd', 'center', NAVY, 3);
+    txt('a WORLDS rhythm mod', VW / 2, VH - 38, 14, '#ccd', 'center', NAVY, 3);
+    txt('Boyfriend by the Funkin\' Crew  -  fan mod, not affiliated with Friday Night Funkin\'', VW / 2, VH - 16, 12, '#dde', 'center', NAVY, 3);
   } else if (state === 'menu') {
+    txt('Boyfriend by the Funkin\' Crew (Friday Night Funkin\')  -  fan mod, not affiliated', VW / 2, VH - 14, 12, '#dde', 'center');
     logo(110, now); MENU_ITEMS.forEach((it, i) => button(VW / 2 - 160, 220 + i * 78, 320, 60, it[0], () => { sel = i; confirmKey(); }, sel === i, 26));
   } else if (state === 'story') {
     txt('STORY MODE', VW / 2, 50, 36, YEL, 'center');
@@ -506,9 +505,10 @@ function drawMenus(now) {
     drawChar('glubbb', 240, 340, 'right', null, bp, now); drawChar('bf', 720, 345, 'left', null, bp, now);
     txt('GLUBBB WEEK', VW / 2, 130, 36, '#5fd35a', 'center');
     SONGS.forEach((s, i) => txt(s.name.toUpperCase() + (s.team ? '  (vs NIGHTMARE)' : ''), VW / 2, 185 + i * 36, 20, '#fff', 'center'));
-    button(VW / 2 - 230, 390, 60, 56, '<', () => { diffSel = (diffSel + 2) % 3; sfx('blip'); }, false, 26);
-    txt(DIFFS[diffSel], VW / 2, 418, 32, ['#9cff6a', YEL, '#ff5a6a'][diffSel], 'center');
-    button(VW / 2 + 170, 390, 60, 56, '>', () => { diffSel = (diffSel + 1) % 3; sfx('blip'); }, false, 26);
+    button(VW / 2 - 230, 390, 60, 56, '<', () => { diffSel = (diffSel + 3) % 4; sfx('blip'); }, false, 26);
+    txt(DIFFS[diffSel], VW / 2, 418, 32, DIFF_COL[diffSel], 'center', diffSel === 3 ? '#5a1fb0' : NAVY, diffSel === 3 ? 8 : 6);
+    if (diffSel === 3) txt('Night remix of Glubbb Glubbb (other songs: HARD)', VW / 2, 372, 15, '#c9b2ff', 'center');
+    button(VW / 2 + 170, 390, 60, 56, '>', () => { diffSel = (diffSel + 1) % 4; sfx('blip'); }, false, 26);
     button(VW / 2 - 110, 462, 220, 56, 'PLAY', () => confirmKey(), true, 26);
     button(20, 20, 90, 40, 'BACK', backKey, false, 16);
   } else if (state === 'freeplay') {
@@ -517,9 +517,10 @@ function drawMenus(now) {
       button(150, 80 + i * 70, 660, 56, '', () => { if (sel === i) confirmKey(); else { sel = i; sfx('blip'); } }, sel === i);
       txt(s.name.toUpperCase(), 180, 108 + i * 70, 24, sel === i ? '#fff' : YEL, 'left');
       txt(b ? `${b.score}  ${b.rank}` : '-', 790, 108 + i * 70, 20, '#fff', 'right'); });
-    button(VW / 2 - 230, 372, 60, 50, '<', () => { diffSel = (diffSel + 2) % 3; sfx('blip'); }, false, 24);
-    txt(DIFFS[diffSel], VW / 2, 397, 28, ['#9cff6a', YEL, '#ff5a6a'][diffSel], 'center');
-    button(VW / 2 + 170, 372, 60, 50, '>', () => { diffSel = (diffSel + 1) % 3; sfx('blip'); }, false, 24);
+    button(VW / 2 - 230, 372, 60, 50, '<', () => { diffSel = (diffSel + 3) % 4; sfx('blip'); }, false, 24);
+    txt(DIFFS[diffSel], VW / 2, 397, 28, DIFF_COL[diffSel], 'center', diffSel === 3 ? '#5a1fb0' : NAVY, diffSel === 3 ? 8 : 6);
+    if (diffSel === 3) txt(sel === 0 ? 'Night remix, hardest chart' : 'NIGHT is Glubbb Glubbb only - this song plays HARD', VW / 2, 428, 14, '#c9b2ff', 'center');
+    button(VW / 2 + 170, 372, 60, 50, '>', () => { diffSel = (diffSel + 1) % 4; sfx('blip'); }, false, 24);
     if (SAVE.weekBeaten) button(VW / 2 - 180, 436, 360, 46, 'PLAYING AS: ' + (playAsGlubbb ? 'GLUBBB' : 'BF') + (IS_TOUCH ? '' : ' [TAB]'), toggleChar, playAsGlubbb, 18);
     else txt('Beat Glubbb Week to unlock playing as the Glubbb', VW / 2, 458, 16, '#ccd', 'center');
     button(VW / 2 - 110, 490, 220, 44, 'PLAY', () => confirmKey(), true, 22);
@@ -587,7 +588,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'Backspace') return backKey();
   if (state === 'menu' && (up || dn)) { sel = (sel + (up ? 2 : 1)) % 3; sfx('blip'); }
   if (state === 'freeplay') { if (up || dn) { sel = (sel + (up ? 3 : 1)) % 4; sfx('blip'); } if (e.code === 'Tab') toggleChar(); }
-  if ((state === 'story' || state === 'freeplay') && (lf || rt)) { diffSel = (diffSel + (lf ? 2 : 1)) % 3; sfx('blip'); }
+  if ((state === 'story' || state === 'freeplay') && (lf || rt)) { diffSel = (diffSel + (lf ? 3 : 1)) % 4; sfx('blip'); }
   if (state === 'options') { if (up || dn) { sel = (sel + (up ? 3 : 1)) % 4; sfx('blip'); } if ((lf || rt) && sel === 1) optionAct(1, lf ? -10 : 10); }
 });
 window.addEventListener('keyup', e => { if (state === 'play' && e.code in KEYMAP) laneRelease(KEYMAP[e.code]); });
@@ -621,7 +622,7 @@ function frame() {
     if ((state === 'play' || state === 'gameover') && G) {
       if (state === 'play') { pump(); updatePlay(dt); }
       const t = songTime();
-      drawWorld(G.idx, t, beatPhase(t), now);
+      drawWorld(G.def.stage != null ? G.def.stage : G.idx, t, beatPhase(t), now);
       if (state === 'play') { drawHUD(t, now); if (G.paused) drawPause(); }
       else { g.fillStyle = 'rgba(10,8,30,.75)'; g.fillRect(0, 0, VW, VH); drawChar(G.player, VW / 2, 470, 'left', { pose: 'miss', t: now, until: now + 1 }, 0, now);
         txt('GAME OVER', VW / 2, 120, 64, '#ff5a6a', 'center'); txt(IS_TOUCH ? 'TAP: RETRY' : 'ENTER: RETRY   ESC: QUIT', VW / 2, 200, 24, YEL, 'center');
@@ -635,7 +636,7 @@ function drawPause() {
   ['RESUME', 'RESTART', 'BOTPLAY: ' + (G.bot ? 'ON' : 'OFF'), 'EXIT TO MENU'].forEach((s, i) => button(VW / 2 - 170, 160 + i * 76, 340, 60, s, () => pauseAct(i), sel === i, 24));
 }
 // ---------- boot
-loadArt(p => loaded = p).then(() => { artReady = true;
+Promise.all([loadArt(p => loaded = p), Promise.race([loadOfficialBF(), new Promise(r => setTimeout(r, 8000))])]).then(() => { artReady = true;
   if (Q.has('song')) { const go2 = () => { auUnlock(); startSong(+Q.get('song') || 0, Q.has('diff') ? +Q.get('diff') : 1, { mode: 'free', asGlubbb: Q.has('glubbb') }); };
     if (Q.has('auto')) go2(); else state = 'boot'; window.__startTest = go2; }
 });

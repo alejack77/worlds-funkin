@@ -82,6 +82,16 @@ const INST = {
     f.connect(g); g.connect(dest);
     for (const m of ms) for (const dt of [-9, 9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = dt; o.connect(f); o.start(t); o.stop(t + dur + 0.15); }
   },
+  pad(t, dest, ms, dur, v = 1) { // slow spooky pad: detuned saws through a breathing low-pass
+    const ac = AU.ac, f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(380, t); f.frequency.linearRampToValueAtTime(1500, t + dur * 0.5); f.frequency.linearRampToValueAtTime(420, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.055 * v, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.2); f.connect(g); g.connect(dest);
+    for (const m of ms) for (const dt of [-12, 11]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m - 12); o.detune.value = dt; o.connect(f); o.start(t); o.stop(t + dur + 0.25); }
+  },
+  ping(t, dest, m, v = 1) { // glassy high ping
+    const ac = AU.ac, o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = mtof(m); const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5; lg.gain.value = 9; l.connect(lg); lg.connect(o.detune);
+    o.connect(gainEnv(t, 0.07 * v, 0.01, 1.4, dest)); o.start(t); l.start(t); o.stop(t + 1.5); l.stop(t + 1.5);
+  },
   lead(t, dest, m, dur, v, voice) {
     const ac = AU.ac, f0 = mtof(m), d = Math.max(0.07, dur), end = t + d + 0.08;
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * v, t + 0.008);
@@ -131,6 +141,9 @@ const SONGS = [
   { id: 'glubbb-nation', name: 'Glubbb Nation', bpm: 182, key: 48, mode: 'minor', seed: 45, pairs: 10, dens: [3, 4], opp: 'nightmare', bg: 'bg_song4', team: true,
     prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [3, 'maj9'], [10, '9'], [8, 'maj7'], [7, '7#9']], speed: [1.8, 2.3, 2.9], blurb: 'Team up vs NIGHTMARE!' },
 ];
+// NIGHT difficulty of Glubbb Glubbb: moody minor-key remix on the night forest stage, with the densest chart of the week
+const SONG_NIGHT = { id: 'glubbb-glubbb-night', name: 'Glubbb Glubbb (Night)', bpm: 140, key: 53, mode: 'minor', seed: 7, pairs: 10, dens: [4, 4], opp: 'glubbb', stage: 4, night: true,
+  prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [0, 'm11'], [3, 'maj9'], [5, 'm9'], [10, '9']], speed: [2.3, 2.3, 2.3, 2.3], blurb: 'Glubbb Glubbb after dark.' };
 const MENU_SONG = { id: 'menu', name: 'menu', bpm: 128, key: 55, mode: 'major', seed: 3, pairs: 0, dens: [1, 1], prog: [[0, 'maj9'], [4, 'm7'], [9, 'm9'], [2, '9']], menu: true };
 
 const DRUMS = { // 2-bar breakbeat (32 steps). x = hit, o = soft/ghost
@@ -142,6 +155,8 @@ const BASSPAT = [ // [step, degree('r','o','5','7','3'), len, pop]
   [0, 'r', 2, 0], [3, 'r', 1, 0], [4, 'o', 1, 1], [6, 'r', 2, 0], [8, '5', 1, 0], [10, 'r', 1, 0], [11, 'o', 1, 1], [13, '7', 1, 0], [14, 'o', 2, 1],
 ];
 const COMP = [[0, 3], [6, 2], [10, 2], [14, 2]];
+const BASSNIGHT = [[0, 'r', 6, 0], [6, 'o', 2, 0], [8, '5', 4, 0], [12, 'r', 3, 0], [15, 'o', 1, 1]];
+const COMPNIGHT = [[0, 6], [10, 4]];
 
 function buildSong(def) {
   const R = rng(def.seed), sd = 60 / def.bpm / 4; // step duration
@@ -240,15 +255,17 @@ function buildSong(def) {
     }
     if (b % 8 === 0 || b === intro) ev.push({ t: t0, k: 'crash' });
     // slap bass
-    if (!(isIntro && b === 0 && !def.menu)) for (const [s, deg, len, pop] of BASSPAT) {
+    if (!(isIntro && b === 0 && !def.menu)) for (const [s, deg, len, pop] of (def.night ? BASSNIGHT : BASSPAT)) {
       const m = root + ({ r: 0, o: 12, '5': 7, '7': ints[3] || 10, '3': ints[1] }[deg]);
       ev.push({ t: step(s), k: 'bass', m, d: len * sd * 0.9, pop });
     }
     // EP comp + brass
     const vs = voice(root + 12, ints);
-    for (const [s, len] of COMP) ev.push({ t: step(s), k: 'ep', ms: vs, d: len * sd });
+    for (const [s, len] of (def.night ? COMPNIGHT : COMP)) ev.push({ t: step(s), k: 'ep', ms: vs, d: len * sd });
+    if (def.night) { ev.push({ t: t0, k: 'pad', ms: vs, d: 16 * sd }); if (b % 2 === 0) ev.push({ t: step(8), k: 'ping', m: def.key + 36 + ints[(b / 2 | 0) % ints.length] }); }
     if (b % 4 === 3 || fast) ev.push({ t: step(14), k: 'brass', ms: voice(def.key + chordAt(b + 1)[0], CHORD[chordAt(b + 1)[1]]), d: sd * 2 });
   }
+  if (def.night) for (const e of ev) if (e.k === 'kick' || e.k === 'snare' || e.k === 'hat' || e.k === 'crash') e.v = (e.v || 1) * 0.6;
   ev.sort((a, b) => a.t - b.t); notes.sort((a, b) => a.t - b.t);
   return { def, sd, beat: sd * 4, bar: sd * 16, ev, notes, sections, bars: total, endT: total * 16 * sd + 0.3 };
 }
@@ -262,10 +279,12 @@ function playEvent(e, at, buses, voices) {
     case 'kick': INST.kick(at, mb, e.v || 1); break;
     case 'snare': INST.snare(at, mb, e.v || 1); break;
     case 'hat': INST.hat(at, mb, e.v || 1, e.open); break;
-    case 'crash': INST.crash(at, mb); break;
+    case 'crash': INST.crash(at, mb, e.v || 1); break;
     case 'bass': INST.bass(at, mb, e.m, e.d, 1, e.pop); break;
     case 'ep': INST.ep(at, mb, e.ms, e.d); break;
     case 'brass': INST.brass(at, mb, e.ms, e.d); break;
+    case 'pad': INST.pad(at, mb, e.ms, e.d); break;
+    case 'ping': INST.ping(at, mb, e.m); break;
     case 'lead': {
       const dest = e.side === 'p' ? buses.p : buses.o;
       if (e.singer === 'both') { INST.lead(at, dest, e.m, e.d, 0.7, voices.player); INST.lead(at, dest, e.m + 12, e.d, 0.5, voices.partner); }
