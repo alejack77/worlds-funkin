@@ -25,41 +25,60 @@ function txt(s, x, y, size = 20, col = YEL, align = 'left', outline = NAVY, lw) 
 function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // ---------- characters
 const CHARS = {
-  bf: { name: 'BOYFRIEND', h: 250, faces: 'left', color: '#31b0e8', voice: 'bf' },
-  glubbb: { name: 'GLUBBB', h: 195, faces: 'right', color: '#5fd35a', voice: 'glubbb', fakeFlip: true },
-  nightmare: { name: 'NIGHTMARE', h: 215, faces: 'none', color: '#7a5cff', voice: 'nightmare', float: true },
+  bf: { name: 'BOYFRIEND', h: 270, faces: 'left', color: '#31b0e8', voice: 'bf' },
+  glubbb: { name: 'GLUBBB', h: 235, faces: 'right', color: '#5fd35a', voice: 'glubbb' },
+  nightmare: { name: 'NIGHTMARE', h: 250, faces: 'none', color: '#7a5cff', voice: 'nightmare', float: true },
 };
 const DIRS = ['left', 'down', 'up', 'right'];
 const LANE_COL = ['#c24b99', '#00d8ff', '#12fa05', '#f9393f'];
 function poseImg(ch, pose) {
   const own = ART[ch + '_' + pose];
   if (own) return { img: own, fake: false };
-  if (pose === 'miss' && ART[ch + '_idle']) return { img: tinted('miss_' + ch, ART[ch + '_idle'], 'rgba(90,40,170,.45)'), fake: true };
+  if (pose === 'miss' && ART[ch + '_idle']) return { img: tinted('miss_' + ch, ART[ch + '_idle'], 'rgba(90,40,170,.4)'), fake: true };
   return { img: ART[ch + '_idle'], fake: true };
 }
-// anim: {pose, t (perf seconds when set), until}
+// anim: {pose, t (perf seconds when set), until}.  FNF-style: idle bops on every beat (squash + alternating lean),
+// a sing pose snaps in with an overshoot, holds (with a tiny shake while a hold note is held), then eases back to idle.
+let BEATN = 0;
+const MISSFX = {};
 function drawChar(ch, x, y, face, anim, beatPh, now) {
-  const C = CHARS[ch]; let pose = anim && now < anim.until ? anim.pose : 'idle';
-  let flip = (C.faces === 'right' && face === 'left') || (C.faces === 'left' && face === 'right');
-  if (flip && (pose === 'left' || pose === 'right')) pose = pose === 'left' ? 'right' : 'left'; // FNF-style swap when mirrored
+  const C = CHARS[ch]; const live = anim && now < anim.until;
+  let pose = live ? anim.pose : 'idle';
+  const flip = (C.faces === 'right' && face === 'left') || (C.faces === 'left' && face === 'right');
+  if (flip && (pose === 'left' || pose === 'right')) pose = pose === 'left' ? 'right' : 'left'; // mirrored: swap sides
   const pi = poseImg(ch, pose); if (!pi.img) return;
   const idle = ART[ch + '_idle'] || pi.img; const s = C.h / idle.height;
   let sx = 1, sy = 1, rot = 0, dx = 0, dy = 0;
-  const age = anim ? now - anim.t : 9, k = Math.max(0.55, 1 - age * 3);
-  if (pose === 'idle') { const b = Math.max(0, 1 - beatPh * 3.5); sy = 1 - 0.045 * b; sx = 1 + 0.03 * b; }
-  if (pi.fake) {
-    if (pose === 'left' || pose === 'right') {
-      const dir = pose === 'left' ? -1 : 1;
-      if (C.fakeFlip) flip = (dir === -1) === (C.faces === 'right'); // point the whole body (nose too) that way
-      rot = 0.13 * dir * k; dx = 14 * dir * k; sx = 1.06;
-    } else if (pose === 'up') { sy = 1 + 0.14 * k; sx = 1 - 0.08 * k; dy = -12 * k; }
-    else if (pose === 'down') { sy = 1 - 0.15 * k; sx = 1 + 0.12 * k; }
-    else if (pose === 'miss') { dx = Math.sin(age * 60) * 4 * Math.max(0, 1 - age * 2); sy = 0.95; }
-    else if (pose === 'taunt') { dy = -26 * Math.sin(Math.min(1, age * 3) * Math.PI); rot = -0.08; }
-  } else if (pose === 'taunt') dy = -18 * Math.sin(Math.min(1, age * 3) * Math.PI);
+  const age = anim ? now - anim.t : 9, since = anim ? now - anim.until : 9; // since: time since the pose ended
+  const pop = Math.exp(-age * 11), wob = Math.cos(age * 26);               // snap + overshoot
+  if (live && pose !== 'idle') {
+    const o = pop * wob;
+    sx = 1 + 0.07 * o; sy = 1 - 0.05 * o;
+    if (anim.hold) { dx += Math.sin(now * 90) * 1.6; dy += Math.cos(now * 70) * 1.2; }
+    if (pose === 'miss' && ch !== 'bf') dx += Math.sin(age * 60) * 5 * Math.max(0, 1 - age * 2);
+  } else if (since >= 0 && since < 0.22 && anim) { // ease back to idle: little settle bounce
+    const e = since / 0.22; const o = (1 - e) * Math.cos(e * 9) * 0.045; sy = 1 + o; sx = 1 - o * 0.6;
+  } else { // idle bop on the beat: squash down then stretch back, leaning left/right on alternate beats
+    const b = Math.exp(-beatPh * 5.5), side = BEATN % 2 ? 1 : -1;
+    sy = 1 - 0.05 * b; sx = 1 + 0.035 * b; rot = 0.022 * side * b; dy = 3 * b;
+    if (ch === 'glubbb') { rot += Math.sin(now * 3.1) * 0.012; }
+  }
+  if (pi.fake) {      // one drawing -> directional poses (nose stays attached: the whole drawing moves as one piece)
+    const k = live ? Math.exp(-Math.max(0, age - 0.12) * 2.5) : 0, p = Math.exp(-age * 9);
+    if (live && (pose === 'left' || pose === 'right')) { const d = pose === 'left' ? -1 : 1; rot = 0.16 * d * (0.7 + 0.5 * p) * (0.6 + 0.4 * k); dx += 20 * d * (0.6 + 0.6 * p); sx *= 1.05; }
+    else if (live && pose === 'up') { sy *= 1 + 0.16 * (0.5 + p); sx *= 1 - 0.09 * (0.5 + p); dy -= 14 * (0.5 + p); rot = -0.04; }
+    else if (live && pose === 'down') { sy *= 1 - 0.17 * (0.5 + p); sx *= 1 + 0.13 * (0.5 + p); dy += 4; }
+    else if (live && pose === 'miss') { sy *= 0.94; rot = 0.1; }
+    else if (live && pose === 'taunt') { dy -= 30 * Math.sin(Math.min(1, age * 3) * Math.PI); rot = -0.1 * Math.sin(age * 12); }
+  } else if (live && pose === 'taunt') dy -= 20 * Math.sin(Math.min(1, age * 3) * Math.PI);
   if (C.float) dy += Math.sin(now * 2.2) * 8;
-  g.save(); g.translate(x + dx, y + dy); g.rotate(rot); g.scale((flip ? -1 : 1) * sx * s, sy * s);
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.translate(x + dx, y + dy); g.rotate(rot); g.scale((flip ? -1 : 1) * sx * s, sy * s);
   g.drawImage(pi.img, -pi.img.width / 2, -pi.img.height);
+  if (live && pose === 'miss' && ch === 'bf') { // purple flash like FNF's miss
+    const f = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35);
+    if (f > 0.02) { const key = 'missfx_' + ch; const tc = MISSFX[key] || (MISSFX[key] = tinted(key, pi.img, 'rgba(128,40,210,.62)')); g.globalAlpha = f; g.drawImage(tc, -pi.img.width / 2, -pi.img.height); g.globalAlpha = 1; }
+  }
   g.restore();
 }
 function drawIcon(ch, x, y, size, losing, flip) {
@@ -130,12 +149,12 @@ const PTS = { sick: 350, good: 200, bad: 50 };
 const ACC = { sick: 1, good: 0.75, bad: 0.35 };
 const TAUNT_COMBO = 10, TAUNT_WIN = 0.11;
 let G = null; window.G = null;
-function filterNotes(notes, diff) {
+function filterNotes(notes, diff, def) {
   const out = []; let lastO = -9, lastP = -9;
   for (const n of notes) {
     const st = n.bar * 16 + n.step, last = n.side === 'o' ? lastO : lastP;
     if (diff === 0 && !(n.step % 4 === 0 || n.hold) ) continue;
-    if (diff === 0 && st - last < 4) continue;
+    if (diff === 0 && st - last < (def.simple ? 8 : 4)) continue;
     if (diff === 1 && n.step % 2 === 1 && !n.hold) continue;
     if (diff === 1 && st - last < 2) continue;
     out.push(Object.assign({}, n, { hit: false, missed: false, done: false }));
@@ -155,7 +174,7 @@ function startSong(idx, diff, opts = {}) {
   buses.music.gain.value = 0.8; buses.p.gain.value = 1; buses.o.gain.value = 0.9;
   for (const k in buses) buses[k].connect(AU.master);
   G = window.G = {
-    mode: opts.mode || 'free', idx, diff, def, S, notes: filterNotes(S.notes, diff), player, opp, partner, asGlubbb, buses,
+    mode: opts.mode || 'free', idx, diff, def, S, notes: filterNotes(S.notes, diff, def), player, opp, partner, asGlubbb, buses,
     voices: { player: CHARS[player].voice, opp: CHARS[opp].voice, partner: partner ? CHARS[partner].voice : 'bf' },
     startAt: ac.currentTime + 0.4, ei: 0, health: 0.5, score: 0, combo: 0, maxCombo: 0, misses: 0, hits: 0, accSum: 0, judged: 0,
     counts: { sick: 0, good: 0, bad: 0 }, anims: {}, pressed: [false, false, false, false], strumFx: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -186,7 +205,7 @@ function pump() {
 setInterval(pump, 25);
 function sectionAt(t) { const bar = t / G.S.bar; let cur = G.S.sections[0]; for (const s of G.S.sections) if (bar >= s.bar0) cur = s; return cur; }
 function singerChar(singer) { return singer === 'opp' ? G.opp : singer === 'partner' ? G.partner : G.player; }
-function setAnim(ch, pose, dur) { const now = performance.now() / 1000; G.anims[ch] = { pose, t: now, until: now + dur }; }
+function setAnim(ch, pose, dur, hold) { const now = performance.now() / 1000; G.anims[ch] = { pose, t: now, until: now + dur, hold: !!hold }; }
 function judge(dt) { const a = Math.abs(dt); return a <= WIN.sick ? 'sick' : a <= WIN.good ? 'good' : a <= WIN.bad ? 'bad' : null; }
 function popup(text, col, big) { G.popups.push({ text, col, big, t: performance.now() / 1000 }); if (G.popups.length > 6) G.popups.shift(); }
 function voiceOn(on) { if (!G.buses) return; const t = AU.ac.currentTime; G.buses.p.gain.setTargetAtTime(on ? 1 : 0, t, 0.015); }
@@ -197,7 +216,7 @@ function hitNote(n, t) {
   popup(j === 'sick' ? 'SICK!!' : j === 'good' ? 'GOOD' : 'BAD', j === 'sick' ? '#7dffef' : j === 'good' ? '#9cff6a' : '#ffb35a');
   voiceOn(true); G.strumFx[4 + n.lane] = performance.now() / 1000;
   const chs = n.singer === 'both' ? [G.player, G.partner] : [singerChar(n.singer)];
-  for (const ch of chs) setAnim(ch, DIRS[n.lane], Math.max(0.35, n.hold + 0.15));
+  for (const ch of chs) setAnim(ch, DIRS[n.lane], Math.max(0.35, n.hold + 0.15), n.hold > 0);
   if (n.hold) G.holding[n.lane] = n; else n.done = true;
 }
 function missNote(n) {
@@ -236,7 +255,7 @@ function updatePlay(dt) {
   for (const n of G.notes) {
     if (n.t > t + 0.5) break;
     if (n.side === 'o' && !n.hit && t >= n.t) { n.hit = true; n.done = true; G.strumFx[n.lane] = now;
-      const ch = singerChar(n.singer); setAnim(ch, DIRS[n.lane], Math.max(0.35, n.hold + 0.15)); if (G.def.opp === 'nightmare' && n.singer === 'opp') G.health = Math.max(0.05, G.health - 0.004); }
+      const ch = singerChar(n.singer); setAnim(ch, DIRS[n.lane], Math.max(0.35, n.hold + 0.15), n.hold > 0); if (G.def.opp === 'nightmare' && n.singer === 'opp') G.health = Math.max(0.05, G.health - 0.004); }
     if (n.side === 'p' && !n.hit && !n.missed) {
       if (G.bot && t >= n.t) { hitNote(n, n.t); G.pressed[n.lane] = true; setTimeout(() => { if (G) G.pressed[n.lane] = false; }, 90); }
       else if (t > n.t + WIN.miss) missNote(n);
@@ -375,14 +394,15 @@ function optionAct(i, d) {
 const LANE_X = i => i < 4 ? 92 + i * 70 : VW - 302 + (i - 4) * 70;
 function strumY() { return SAVE.downscroll ? VH - 92 : 78; }
 function drawWorld(si, t, beatPh, now) {
+  BEATN = G && G.S ? Math.floor(t / G.S.beat) : Math.floor(now * 2);
   g.save(); g.translate(VW / 2, VH / 2); g.scale(G ? G.zoom : 1, G ? G.zoom : 1); g.translate(-VW / 2, -VH / 2);
   const camX = G ? G.camX : 0;
   drawStage(si, camX, now, beatPh);
   g.translate(-camX * 0.9, 0);
   // crowd cameos (WORLDS Glubbb variants)
-  const crowd = ['crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party'], cx = [40, 345, 640, 925];
-  crowd.forEach((c, i) => { const im = ART[c]; if (!im) return; const b = Math.max(0, 1 - ((beatPh + i * 0.5) % 1) * 3); const k = 1.25;
-    g.save(); g.translate(cx[i], 396 - b * 6); g.scale(i % 2 ? -k : k, k * (1 - b * 0.04)); g.drawImage(im, -im.width / 2, -im.height); g.restore(); });
+  const crowd = ['crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party'], cx = [62, 372, 612, 902], cy = [404, 372, 372, 404], ch = [125, 84, 84, 125];
+  [1, 2, 0, 3].forEach(i => { const c = crowd[i], im = ART[c]; if (!im) return; const b = Math.exp(-((beatPh + i * 0.5) % 1) * 5); const k = ch[i] / im.height;
+    g.save(); g.imageSmoothingEnabled = true; g.translate(cx[i], cy[i] - b * 8); g.rotate((i % 2 ? 1 : -1) * 0.04 * b); g.scale(i % 2 ? -k : k, k * (1 - b * 0.06)); g.drawImage(im, -im.width / 2, -im.height); g.restore(); });
   // speakers (GF spot)
   const sp = ART.speakers; if (sp) { const k = 0.9; g.drawImage(sp, 485 - sp.width * k / 2, 425 - sp.height * k, sp.width * k, sp.height * k + (beatPh < 0.15 ? 3 : 0)); }
   const A = G ? G.anims : {};
@@ -595,7 +615,7 @@ let lastT = performance.now();
 function frame() {
   const nowMs = performance.now(), dt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs; const now = nowMs / 1000;
   BTN = [];
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
   g.setTransform(SC * DPR, 0, 0, SC * DPR, OX * DPR, OY * DPR); g.save(); g.beginPath(); g.rect(0, 0, VW, VH); g.clip();
   try {
     if ((state === 'play' || state === 'gameover') && G) {
@@ -620,5 +640,8 @@ loadArt(p => loaded = p).then(() => { artReady = true;
     if (Q.has('auto')) go2(); else state = 'boot'; window.__startTest = go2; }
 });
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // new builds: the browser re-checks sw.js on every visit; the new worker activates at once and reloads open tabs (see sw.js)
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); setInterval(() => r.update().catch(() => {}), 5 * 60 * 1000); }).catch(() => {});
+}
 window.WF = { get state() { return state; }, get G() { return G; }, startSong, storyStart, confirmKey, backKey, lanePress, laneRelease, tauntPress, songTime, SONGS, SAVE, go };

@@ -122,8 +122,8 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 
 // ---------------------------------------------------------------- the four songs of Glubbb Week
 const SONGS = [
-  { id: 'glubbb-glubbb', name: 'Glubbb Glubbb', bpm: 140, key: 53, mode: 'major', seed: 7, pairs: 7, dens: [1, 2], opp: 'glubbb', bg: 'bg_song1',
-    prog: [[0, 'maj9'], [9, 'm9'], [2, 'm9'], [7, 'sus9'], [0, 'maj9'], [9, 'm9'], [5, 'maj7'], [7, '9']], speed: [1.5, 1.9, 2.3], blurb: 'Meet the Glubbb.' },
+  { id: 'glubbb-glubbb', name: 'Glubbb Glubbb', bpm: 104, key: 53, mode: 'major', seed: 7, pairs: 6, dens: [1, 1], simple: true, opp: 'glubbb', bg: 'bg_song1',
+    prog: [[0, 'maj9'], [9, 'm9'], [2, 'm9'], [7, 'sus9'], [0, 'maj9'], [9, 'm9'], [5, 'maj7'], [7, '9']], speed: [1.25, 1.55, 1.9], blurb: 'Meet the Glubbb. The easy one!' },
   { id: 'nose-to-nose', name: 'Nose to Nose', bpm: 156, key: 55, mode: 'dorian', seed: 21, pairs: 8, dens: [2, 3], opp: 'glubbb', bg: 'bg_song2',
     prog: [[0, 'm9'], [5, '9'], [0, 'm9'], [5, '9'], [8, 'maj9'], [7, '7#9'], [3, 'maj7'], [7, '7#9']], speed: [1.6, 2.0, 2.5], blurb: 'Getting to know each other.' },
   { id: 'almond-water', name: 'Almond Water', bpm: 170, key: 57, mode: 'dorian', seed: 33, pairs: 9, dens: [2, 4], opp: 'glubbb', bg: 'bg_song3',
@@ -163,16 +163,16 @@ function buildSong(def) {
     i = Math.max(0, Math.min(scale.length - 1, i + dir * (1 + (R() < 0.35 ? 1 : 0))));
     return Math.max(LO, Math.min(HI, scale[i]));
   }
-  const PROB = [[0.85, 0, 0.4, 0], [0.88, 0, 0.6, 0.15], [0.9, 0.3, 0.7, 0.4], [0.95, 0.45, 0.8, 0.55]];
+  const PROB = def.simple ? [[0.72, 0, 0, 0]] : [[0.85, 0, 0.4, 0], [0.88, 0, 0.6, 0.15], [0.9, 0.3, 0.7, 0.4], [0.95, 0.45, 0.8, 0.55]];
   function rhythm(L, steps, R) { // returns [{s,len,hold}]
-    const P = PROB[Math.min(4, L) - 1], bar1 = [];
+    const P = PROB[def.simple ? 0 : Math.min(4, L) - 1], bar1 = [];
     for (let s = 0; s < 16; s++) if (R() < P[s % 4]) bar1.push(s);
     if (bar1[0] !== 0) bar1.unshift(0);
     let all = bar1.slice();
     if (steps === 32) { for (const s of bar1) if (s < 8) all.push(s + 16); for (let s = 24; s < 32; s++) if (R() < P[s % 4]) all.push(s); }
     const endS = steps === 32 ? (L <= 1 ? 24 : 28) : 12;
     all = all.filter(s => s < endS - 1); all.push(endS); all = [...new Set(all)].sort((a, b) => a - b);
-    return all.map((s, i) => { const nx = i + 1 < all.length ? all[i + 1] : steps; const len = nx - s; const hold = (i === all.length - 1) || (len >= 4 && R() < 0.55) || (len >= 3 && L <= 1 && R() < 0.3); return { s, len, hold }; });
+    return all.map((s, i) => { const nx = i + 1 < all.length ? all[i + 1] : steps; const len = nx - s; const hold = def.simple ? (i === all.length - 1 && steps === 32) : (i === all.length - 1) || (len >= 4 && R() < 0.55) || (len >= 3 && L <= 1 && R() < 0.3); return { s, len, hold }; });
   }
   function phrase(bar0, rh, R, copyFrom) {
     const out = []; let prev = pPrev;
@@ -187,7 +187,7 @@ function buildSong(def) {
   function lanesFor(list) { // map pitches -> 4 lanes by rank
     const u = [...new Set(list.map(n => n.p))].sort((a, b) => a - b), nU = u.length;
     for (const n of list) { const r = u.indexOf(n.p); n.lane = nU <= 1 ? 2 : Math.round(r * 3 / (nU - 1)); }
-    for (let i = 1; i < list.length; i++) { const a = list[i - 1], b = list[i]; if (b.p !== a.p && b.lane === a.lane) b.lane = (b.lane + (b.p > a.p ? 1 : 3)) % 4; }
+    for (let i = 1; i < list.length; i++) { const a = list[i - 1], b = list[i]; if ((b.p !== a.p || def.simple) && b.lane === a.lane) b.lane = (b.lane + (b.p > a.p ? 1 : 3)) % 4; }
   }
   function emitPhrase(list, bar0, side, singer) {
     for (const n of list) {

@@ -23,3 +23,11 @@ Missing pose files are faked from the idle drawing (tilt / squash / stretch / fl
 | logo.png | title logo (optional) | ~840x400 |
 | cut_intro_1, cut_intro_2, cut_after1, cut_after2, cut_after3_1, cut_after3_2, cut_end_1, cut_end_2 .png | comic panels between songs (current files are placeholders that say what to draw) | 960x540 |
 | crowd_pool/almond/icecream/party.png | background Glubbb cameos (from WORLDS) | 80x80 |
+
+## Notes
+- Everything is smooth vector/cartoon art (no pixel art). Boyfriend, NIGHTMARE, the speakers, the health-bar BF heads and the
+  background Glubbb cameos are drawn by code: `node tools/export_art.js` (source: `tools/art_gen.html`). Overwrite any PNG with
+  your own drawing and it is used instead; re-running the exporter would overwrite your files, so don't run it afterwards.
+- All poses of one character should be drawn on the same size canvas with the feet in the same place (like FNF sprite sheets);
+  the game crops them together so they line up.
+- After changing art or code, run `python3 tools/make_sw.py <new build number>` before publishing so every visitor gets the new build.
