@@ -12,7 +12,7 @@ const ART_LIST = {
     'nightmare_idle', 'nightmare_left', 'nightmare_down', 'nightmare_up', 'nightmare_right'],
   sprite: ['icon_bf', 'icon_bf_lose', 'icon_glubbb', 'icon_glubbb_lose', 'icon_nightmare', 'icon_nightmare_lose',
     'crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party', 'speakers', 'logo'],
-  plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_menu',
+  plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2'],
 };
 function loadOne(name, kind) {
