@@ -1,0 +1,624 @@
+'use strict';
+// ===================== WORLDS FUNKIN' : GLUBBB WEEK =====================
+const VW = 960, VH = 540, NAVY = '#1b1846', YEL = '#ffd23a';
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+let IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+let SC = 1, OX = 0, OY = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  const w = window.innerWidth, h = window.innerHeight;
+  SC = Math.min(w / VW, h / VH); OX = (w - VW * SC) / 2; OY = (h - VH * SC) / 2;
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+}
+window.addEventListener('resize', resize); resize();
+// ---------- save
+const SAVE = Object.assign({ weekBeaten: false, best: {}, offset: 0, downscroll: false }, JSON.parse(localStorage.getItem('wf_save') || '{}'));
+function save() { try { localStorage.setItem('wf_save', JSON.stringify(SAVE)); } catch (e) {} }
+// ---------- text
+function txt(s, x, y, size = 20, col = YEL, align = 'left', outline = NAVY, lw) {
+  g.font = `900 ${size}px "Arial Black", "Arial Rounded MT Bold", Impact, sans-serif`;
+  g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if (outline) { g.lineWidth = lw || Math.max(3, size / 4); g.strokeStyle = outline; g.strokeText(s, x, y); }
+  g.fillStyle = col; g.fillText(s, x, y);
+}
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// ---------- characters
+const CHARS = {
+  bf: { name: 'BOYFRIEND', h: 250, faces: 'left', color: '#31b0e8', voice: 'bf' },
+  glubbb: { name: 'GLUBBB', h: 195, faces: 'right', color: '#5fd35a', voice: 'glubbb', fakeFlip: true },
+  nightmare: { name: 'NIGHTMARE', h: 215, faces: 'none', color: '#7a5cff', voice: 'nightmare', float: true },
+};
+const DIRS = ['left', 'down', 'up', 'right'];
+const LANE_COL = ['#c24b99', '#00d8ff', '#12fa05', '#f9393f'];
+function poseImg(ch, pose) {
+  const own = ART[ch + '_' + pose];
+  if (own) return { img: own, fake: false };
+  if (pose === 'miss' && ART[ch + '_idle']) return { img: tinted('miss_' + ch, ART[ch + '_idle'], 'rgba(90,40,170,.45)'), fake: true };
+  return { img: ART[ch + '_idle'], fake: true };
+}
+// anim: {pose, t (perf seconds when set), until}
+function drawChar(ch, x, y, face, anim, beatPh, now) {
+  const C = CHARS[ch]; let pose = anim && now < anim.until ? anim.pose : 'idle';
+  let flip = (C.faces === 'right' && face === 'left') || (C.faces === 'left' && face === 'right');
+  if (flip && (pose === 'left' || pose === 'right')) pose = pose === 'left' ? 'right' : 'left'; // FNF-style swap when mirrored
+  const pi = poseImg(ch, pose); if (!pi.img) return;
+  const idle = ART[ch + '_idle'] || pi.img; const s = C.h / idle.height;
+  let sx = 1, sy = 1, rot = 0, dx = 0, dy = 0;
+  const age = anim ? now - anim.t : 9, k = Math.max(0.55, 1 - age * 3);
+  if (pose === 'idle') { const b = Math.max(0, 1 - beatPh * 3.5); sy = 1 - 0.045 * b; sx = 1 + 0.03 * b; }
+  if (pi.fake) {
+    if (pose === 'left' || pose === 'right') {
+      const dir = pose === 'left' ? -1 : 1;
+      if (C.fakeFlip) flip = (dir === -1) === (C.faces === 'right'); // point the whole body (nose too) that way
+      rot = 0.13 * dir * k; dx = 14 * dir * k; sx = 1.06;
+    } else if (pose === 'up') { sy = 1 + 0.14 * k; sx = 1 - 0.08 * k; dy = -12 * k; }
+    else if (pose === 'down') { sy = 1 - 0.15 * k; sx = 1 + 0.12 * k; }
+    else if (pose === 'miss') { dx = Math.sin(age * 60) * 4 * Math.max(0, 1 - age * 2); sy = 0.95; }
+    else if (pose === 'taunt') { dy = -26 * Math.sin(Math.min(1, age * 3) * Math.PI); rot = -0.08; }
+  } else if (pose === 'taunt') dy = -18 * Math.sin(Math.min(1, age * 3) * Math.PI);
+  if (C.float) dy += Math.sin(now * 2.2) * 8;
+  g.save(); g.translate(x + dx, y + dy); g.rotate(rot); g.scale((flip ? -1 : 1) * sx * s, sy * s);
+  g.drawImage(pi.img, -pi.img.width / 2, -pi.img.height);
+  g.restore();
+}
+function drawIcon(ch, x, y, size, losing, flip) {
+  const ic = iconFor(ch, losing); if (!ic) return;
+  const im = ic.img, k = size / Math.max(im.width, im.height);
+  g.save(); g.translate(x, y + (losing ? Math.sin(performance.now() / 40) * 2 : 0)); if (flip) g.scale(-1, 1);
+  g.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); g.restore();
+}
+// ---------- arrows
+const ARROW_CACHE = {};
+function arrowCanvas(lane, kind) { // kind: note | strum | press | confirm
+  const key = lane + kind; if (ARROW_CACHE[key]) return ARROW_CACHE[key];
+  const S = 64, c = document.createElement('canvas'); c.width = c.height = S + 16; const x = c.getContext('2d');
+  x.translate(c.width / 2, c.height / 2); x.rotate([-Math.PI / 2, Math.PI, 0, Math.PI / 2][lane]);
+  const P = [[0, -1], [0.92, -0.02], [0.42, -0.02], [0.42, 0.9], [-0.42, 0.9], [-0.42, -0.02], [-0.92, -0.02]];
+  const path = sc => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a * sc, b * sc) : x.moveTo(a * sc, b * sc)); x.closePath(); };
+  x.lineJoin = 'round';
+  path(S * 0.46); x.lineWidth = 10; x.strokeStyle = NAVY; x.stroke();
+  if (kind === 'strum') { // dark checkered receptor
+    path(S * 0.46); x.save(); x.clip(); for (let i = -40; i < 40; i += 8) for (let j = -40; j < 40; j += 8) { x.fillStyle = ((i + j) / 8) % 2 ? '#2b2d48' : '#3c3f62'; x.fillRect(i, j, 8, 8); } x.restore();
+    path(S * 0.46); x.lineWidth = 3; x.strokeStyle = '#8d93c9'; x.stroke();
+  } else {
+    const col = LANE_COL[lane]; path(S * 0.46); x.fillStyle = kind === 'press' ? shade(col, -0.35) : col; x.fill();
+    if (kind !== 'press') { path(S * 0.3); x.fillStyle = 'rgba(255,255,255,.35)'; x.fill(); }
+    if (kind === 'confirm') { path(S * 0.46); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke(); }
+  }
+  return (ARROW_CACHE[key] = c);
+}
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255; const t = f < 0 ? 0 : 255, p = Math.abs(f); r = Math.round((t - r) * p + r); gg = Math.round((t - gg) * p + gg); b = Math.round((t - b) * p + b); return `rgb(${r},${gg},${b})`; }
+// ---------- stage (drawn in code, Sonic-Jam-ish: starry night, city scaffolding, orange striped floor)
+const STAGE_PAL = [
+  { sky: ['#1a2a7a', '#5a3bb0'], city: '#2b2766', city2: '#3d3787', floor: ['#ff9b2e', '#ffcc3a'], lights: '#ffe680' },
+  { sky: ['#40206e', '#e0607a'], city: '#3a2160', city2: '#5a2f7a', floor: ['#ff7f3a', '#ffbf48'], lights: '#ffd080' },
+  { sky: ['#5a4a10', '#b8a040'], city: '#6a5a20', city2: '#8a7838', floor: ['#e8c040', '#fff080'], lights: '#fffbe0' },
+  { sky: ['#05040f', '#2a1046'], city: '#120d24', city2: '#1e1438', floor: ['#5a2ad0', '#2a1a6a'], lights: '#ff60ff', split: true },
+];
+const STARS = []; { const R = rng(99); for (let i = 0; i < 90; i++) STARS.push([R() * 1100 - 70, R() * 300, R() * 2 + 1, Math.floor(R() * 5), R() * 6]); }
+function drawStage(si, camX, t, beatPh) {
+  const art = ART['bg_song' + (si + 1)];
+  if (art) { const k = Math.max(VW / art.width, VH / art.height) * 1.08; g.drawImage(art, -camX * 0.3 + (VW - art.width * k) / 2, (VH - art.height * k) / 2, art.width * k, art.height * k); return; }
+  const P = STAGE_PAL[si] || STAGE_PAL[0];
+  const gr = g.createLinearGradient(0, 0, 0, 380); gr.addColorStop(0, P.sky[0]); gr.addColorStop(1, P.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+  if (P.split) { g.fillStyle = 'rgba(60,80,255,.25)'; g.fillRect(0, 0, VW / 2, 380); for (let i = 0; i < 6; i++) { g.strokeStyle = ['#ff3c3c', '#ffa028', '#fff03c', '#3cdc5a', '#3ca0ff', '#aa50ff'][i]; g.lineWidth = 2; g.beginPath(); let yy = 0, xx = VW / 2 + i * 3; g.moveTo(xx, 0); while (yy < 380) { yy += 30; xx += Math.sin(yy * 0.1 + i) * 10; g.lineTo(xx, yy); } g.stroke(); } }
+  const SPK = ['#ffffff', '#ff6ad5', '#6ae0ff', '#ffe96a', '#9cff6a'];
+  for (const [x, y, r, c, ph] of STARS) { const tw = 0.5 + 0.5 * Math.sin(t * 3 + ph); g.fillStyle = SPK[c]; const xx = x - camX * 0.1;
+    if (r > 2.4) { g.globalAlpha = 0.5 + tw * 0.5; g.fillRect(xx - r * 2 * tw, y - 1, r * 4 * tw, 2); g.fillRect(xx - 1, y - r * 2 * tw, 2, r * 4 * tw); g.globalAlpha = 1; } else g.fillRect(xx, y, r, r); }
+  // city skyline
+  const R = rng(5 + si); let x = -60 - camX * 0.2;
+  while (x < VW + 60) { const w = 50 + R() * 70, h = 90 + R() * 160; g.fillStyle = P.city; g.fillRect(x, 380 - h, w, h);
+    g.fillStyle = P.lights; for (let wy = 380 - h + 12; wy < 370; wy += 18) for (let wx = x + 8; wx < x + w - 10; wx += 14) if (R() < 0.35) g.fillRect(wx, wy, 6, 8); x += w + 6; }
+  // scaffolding / truss rig
+  const sx = -camX * 0.35; g.strokeStyle = P.city2; g.lineWidth = 6;
+  for (const px of [120, 840]) { g.strokeRect(px + sx - 20, 90, 40, 300); for (let yy = 90; yy < 390; yy += 40) { g.beginPath(); g.moveTo(px + sx - 20, yy); g.lineTo(px + sx + 20, yy + 40); g.stroke(); } }
+  g.fillStyle = P.city2; g.fillRect(100 + sx, 80, 760, 16); g.strokeStyle = NAVY; g.lineWidth = 3; g.strokeRect(100 + sx, 80, 760, 16);
+  for (let i = 0; i < 6; i++) { const lx = 170 + i * 125 + sx, on = Math.floor(t * 2 + i) % 2; g.fillStyle = NAVY; g.fillRect(lx - 9, 96, 18, 16);
+    g.fillStyle = on ? 'rgba(255,240,150,.18)' : 'rgba(255,120,220,.12)'; g.beginPath(); g.moveTo(lx - 8, 112); g.lineTo(lx + 8, 112); g.lineTo(lx + 60 * (i % 2 ? 1 : -1) + 70, 420); g.lineTo(lx + 60 * (i % 2 ? 1 : -1) - 70, 420); g.fill(); }
+  // striped floor
+  const fy = 380; g.save(); g.beginPath(); g.rect(0, fy, VW, VH - fy); g.clip();
+  g.fillStyle = P.floor[0]; g.fillRect(0, fy, VW, VH - fy); g.fillStyle = P.floor[1];
+  const off = (-camX * 0.9) % 60; for (let i = -10; i < 30; i++) { const bx = i * 60 + off; g.beginPath(); g.moveTo(bx, fy); g.lineTo(bx + 30, fy); g.lineTo(bx - 50, VH); g.lineTo(bx - 80, VH); g.fill(); }
+  g.restore(); g.fillStyle = NAVY; g.fillRect(0, fy - 4, VW, 8);
+  const gl = g.createLinearGradient(0, fy, 0, VH); gl.addColorStop(0, 'rgba(255,255,255,.18)'); gl.addColorStop(1, 'rgba(0,0,40,.25)'); g.fillStyle = gl; g.fillRect(0, fy + 4, VW, VH - fy);
+}
+// ---------- gameplay
+const DIFFS = ['EASY', 'NORMAL', 'HARD'];
+const WIN = { sick: 0.045, good: 0.09, bad: 0.135, miss: 0.16 };
+const PTS = { sick: 350, good: 200, bad: 50 };
+const ACC = { sick: 1, good: 0.75, bad: 0.35 };
+const TAUNT_COMBO = 10, TAUNT_WIN = 0.11;
+let G = null; window.G = null;
+function filterNotes(notes, diff) {
+  const out = []; let lastO = -9, lastP = -9;
+  for (const n of notes) {
+    const st = n.bar * 16 + n.step, last = n.side === 'o' ? lastO : lastP;
+    if (diff === 0 && !(n.step % 4 === 0 || n.hold) ) continue;
+    if (diff === 0 && st - last < 4) continue;
+    if (diff === 1 && n.step % 2 === 1 && !n.hold) continue;
+    if (diff === 1 && st - last < 2) continue;
+    out.push(Object.assign({}, n, { hit: false, missed: false, done: false }));
+    if (n.side === 'o') lastO = st; else lastP = st;
+  }
+  return out;
+}
+function startSong(idx, diff, opts = {}) {
+  auUnlock(); const ac = AU.ac;
+  const def = SONGS[idx], S = buildSong(def);
+  const asGlubbb = !!opts.asGlubbb;
+  let player = asGlubbb ? 'glubbb' : 'bf', opp = def.opp, partner = null;
+  if (def.team) partner = asGlubbb ? 'bf' : 'glubbb';
+  else if (asGlubbb) opp = 'bf';
+  if (G && G.buses) stopMusic();
+  const buses = { music: ac.createGain(), p: ac.createGain(), o: ac.createGain() };
+  buses.music.gain.value = 0.8; buses.p.gain.value = 1; buses.o.gain.value = 0.9;
+  for (const k in buses) buses[k].connect(AU.master);
+  G = window.G = {
+    mode: opts.mode || 'free', idx, diff, def, S, notes: filterNotes(S.notes, diff), player, opp, partner, asGlubbb, buses,
+    voices: { player: CHARS[player].voice, opp: CHARS[opp].voice, partner: partner ? CHARS[partner].voice : 'bf' },
+    startAt: ac.currentTime + 0.4, ei: 0, health: 0.5, score: 0, combo: 0, maxCombo: 0, misses: 0, hits: 0, accSum: 0, judged: 0,
+    counts: { sick: 0, good: 0, bad: 0 }, anims: {}, pressed: [false, false, false, false], strumFx: [0, 0, 0, 0, 0, 0, 0, 0],
+    holding: [null, null, null, null], popups: [], bot: Q.has('bot') || !!opts.bot, paused: false, over: false, ended: false,
+    taunt: { avail: false, chain: 0, lastBeat: -9, chains: [], broke: 0, bonus: 0, rating: null, ratingT: 0, sec: -1 },
+    camX: 0, zoom: 1, lastBar: -1, speed: def.speed[diff], countdown: -1,
+  };
+  state = 'play';
+}
+function stopMusic() {
+  if (!G || !G.buses) return; const ac = AU.ac, t = ac.currentTime;
+  for (const k in G.buses) { const b = G.buses[k]; try { b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => b.disconnect(), 400); } catch (e) {} }
+  G.buses = null;
+}
+let _lastAc = 0, _lastPerf = 0;
+function songTime() {
+  const ac = AU.ac; if (!ac || !G) return 0; const t = ac.currentTime;
+  if (t !== _lastAc) { _lastAc = t; _lastPerf = performance.now(); }
+  const est = ac.state === 'running' ? _lastAc + Math.min(0.06, (performance.now() - _lastPerf) / 1000) : _lastAc;
+  const lat = (ac.outputLatency || ac.baseLatency || 0);
+  return est - G.startAt - lat + SAVE.offset / 1000;
+}
+function pump() {
+  if (!G || !G.buses || G.paused || G.over) return;
+  const ac = AU.ac, now = ac.currentTime - G.startAt, ev = G.S.ev;
+  while (G.ei < ev.length && ev[G.ei].t < now + 0.2) { const e = ev[G.ei++]; const at = G.startAt + e.t; if (at >= ac.currentTime - 0.02) playEvent(e, Math.max(at, ac.currentTime), G.buses, G.voices); }
+}
+setInterval(pump, 25);
+function sectionAt(t) { const bar = t / G.S.bar; let cur = G.S.sections[0]; for (const s of G.S.sections) if (bar >= s.bar0) cur = s; return cur; }
+function singerChar(singer) { return singer === 'opp' ? G.opp : singer === 'partner' ? G.partner : G.player; }
+function setAnim(ch, pose, dur) { const now = performance.now() / 1000; G.anims[ch] = { pose, t: now, until: now + dur }; }
+function judge(dt) { const a = Math.abs(dt); return a <= WIN.sick ? 'sick' : a <= WIN.good ? 'good' : a <= WIN.bad ? 'bad' : null; }
+function popup(text, col, big) { G.popups.push({ text, col, big, t: performance.now() / 1000 }); if (G.popups.length > 6) G.popups.shift(); }
+function voiceOn(on) { if (!G.buses) return; const t = AU.ac.currentTime; G.buses.p.gain.setTargetAtTime(on ? 1 : 0, t, 0.015); }
+function hitNote(n, t) {
+  const j = judge(t - n.t) || 'bad'; n.hit = true;
+  G.counts[j]++; G.score += PTS[j]; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.accSum += ACC[j]; G.judged++;
+  G.health = Math.min(1, G.health + (j === 'sick' ? 0.023 : j === 'good' ? 0.015 : 0.004));
+  popup(j === 'sick' ? 'SICK!!' : j === 'good' ? 'GOOD' : 'BAD', j === 'sick' ? '#7dffef' : j === 'good' ? '#9cff6a' : '#ffb35a');
+  voiceOn(true); G.strumFx[4 + n.lane] = performance.now() / 1000;
+  const chs = n.singer === 'both' ? [G.player, G.partner] : [singerChar(n.singer)];
+  for (const ch of chs) setAnim(ch, DIRS[n.lane], Math.max(0.35, n.hold + 0.15));
+  if (n.hold) G.holding[n.lane] = n; else n.done = true;
+}
+function missNote(n) {
+  n.missed = true; n.done = true; G.misses++; G.combo = 0; G.judged++; G.score -= 10; G.health -= 0.045;
+  voiceOn(false); sfx('miss'); setAnim(n.singer === 'partner' ? G.partner : G.player, 'miss', 0.45); popup('MISS', '#ff5a6a');
+}
+function lanePress(l) {
+  if (!G || state !== 'play' || G.paused || G.over) return;
+  G.pressed[l] = true; const t = songTime();
+  let best = null; for (const n of G.notes) { if (n.side !== 'p' || n.hit || n.missed || n.lane !== l) continue; if (n.t - t > WIN.bad) break; if (Math.abs(n.t - t) <= WIN.bad && (!best || n.t < best.t)) best = n; }
+  if (best) hitNote(best, t); // ghost tapping is allowed: no penalty for empty presses
+}
+function laneRelease(l) {
+  if (!G) return; G.pressed[l] = false; const h = G.holding[l];
+  if (h && !G.bot) { const t = songTime(); if (t < h.t + h.hold - 0.12) { h.done = true; h.dropped = true; G.health -= 0.02; voiceOn(false); popup('DROP', '#ffb35a'); } else h.done = true; G.holding[l] = null; }
+}
+function tauntPress() {
+  if (!G || state !== 'play' || G.paused || G.over) return;
+  const T = G.taunt, t = songTime(), beat = Math.round(t / G.S.beat), d = Math.abs(t - beat * G.S.beat);
+  if (!T.avail) { popup('NEED ' + TAUNT_COMBO + ' COMBO', '#aaa'); return; }
+  if (d <= TAUNT_WIN && beat !== T.lastBeat) {
+    T.chain++; T.lastBeat = beat; const bonus = Math.min(1000, 100 * Math.pow(2, T.chain - 1)); T.bonus += bonus; G.score += bonus;
+    popup('+' + bonus, YEL, true); sfx('taunt'); setAnim(G.player, 'taunt', 0.35); if (G.partner) setAnim(G.partner, 'taunt', 0.35);
+  } else { if (T.chain > 0) endChain(true); else { T.broke++; popup('OFF-BEAT!', '#ff5a6a'); } T.lastBeat = beat; }
+}
+function endChain(broken) {
+  const T = G.taunt; if (T.chain <= 0) return;
+  if (broken) { T.broke++; T.rating = 'Off-beat!'; }
+  else { const n = T.chain; T.rating = n >= 6 ? 'Perfect!' : n >= 4 ? "Jammin'!" : n >= 2 ? 'Nice!' : 'Shoot!'; T.chains.push(n); }
+  T.ratingT = performance.now() / 1000; T.chain = 0;
+}
+function updatePlay(dt) {
+  if (G.paused || G.over) return;
+  const t = songTime(), now = performance.now() / 1000;
+  // opponent auto-sing
+  for (const n of G.notes) {
+    if (n.t > t + 0.5) break;
+    if (n.side === 'o' && !n.hit && t >= n.t) { n.hit = true; n.done = true; G.strumFx[n.lane] = now;
+      const ch = singerChar(n.singer); setAnim(ch, DIRS[n.lane], Math.max(0.35, n.hold + 0.15)); if (G.def.opp === 'nightmare' && n.singer === 'opp') G.health = Math.max(0.05, G.health - 0.004); }
+    if (n.side === 'p' && !n.hit && !n.missed) {
+      if (G.bot && t >= n.t) { hitNote(n, n.t); G.pressed[n.lane] = true; setTimeout(() => { if (G) G.pressed[n.lane] = false; }, 90); }
+      else if (t > n.t + WIN.miss) missNote(n);
+    }
+  }
+  for (let l = 0; l < 4; l++) { const h = G.holding[l]; if (!h) continue;
+    if (t >= h.t + h.hold) { h.done = true; G.holding[l] = null; }
+    else { G.score += Math.round(dt * 300); G.health = Math.min(1, G.health + dt * 0.04); G.strumFx[4 + l] = now; const ch = h.singer === 'partner' ? G.partner : G.player; if (G.anims[ch]) G.anims[ch].until = now + 0.12; } }
+  // sections / taunt window
+  const sec = sectionAt(t), T = G.taunt, si = G.S.sections.indexOf(sec);
+  if (si !== T.sec) { if (T.chain > 0) endChain(false); T.sec = si; T.avail = sec.side === 'o' && sec.type === 'o' && G.combo >= TAUNT_COMBO; T.lastBeat = -9; }
+  if (T.chain > 0 && Math.round(t / G.S.beat) > T.lastBeat + 1 && t / G.S.beat > T.lastBeat + 1 + 0.25) endChain(false);
+  if (G.bot && T.avail) { const b = Math.round(t / G.S.beat); if (Math.abs(t - b * G.S.beat) < 0.03 && b !== T.lastBeat && T.chain < 7) tauntPress(); }
+  // camera
+  const focus = sec.type === 'intro' ? 'o' : sec.side; const tx = focus === 'o' ? -70 : 70;
+  G.camX += (tx - G.camX) * Math.min(1, dt * 3);
+  const bar = Math.floor(t / G.S.bar); if (bar !== G.lastBar && t > 0) { G.lastBar = bar; G.zoom = 1.035; }
+  G.zoom += (1 - G.zoom) * Math.min(1, dt * 4);
+  // countdown in the intro (last 4 beats of bar 4... first 4 beats of bar 3)
+  const beatN = Math.floor(t / G.S.beat); const cdStart = (G.S.sections[0].bars - 1) * 4;
+  if (beatN >= cdStart && beatN < cdStart + 4 && beatN !== G.countdown) { G.countdown = beatN; sfx(beatN === cdStart + 3 ? 'go' : 'tick'); }
+  if (G.health <= 0 && !G.bot) gameOver();
+  if (t > G.S.endT) finishSong();
+}
+function gameOver() { G.over = true; stopMusic(); sfx('gameover'); state = 'gameover'; stateT = performance.now() / 1000; }
+function accuracy() { return G.judged ? G.accSum / G.judged : 1; }
+function rankFor(r) {
+  const fc = r.misses === 0, perfect = r.chains.some(n => n >= 6);
+  if (fc && perfect && r.acc >= 0.9) return 'P';
+  return r.acc >= 0.95 ? 'S' : r.acc >= 0.9 ? 'A' : r.acc >= 0.8 ? 'B' : r.acc >= 0.7 ? 'C' : 'D';
+}
+let RESULT = null, WEEK = null;
+function finishSong() {
+  if (G.ended) return; G.ended = true; if (G.taunt.chain) endChain(false); stopMusic();
+  const r = { idx: G.idx, name: G.def.name, score: G.score, acc: accuracy(), misses: G.misses, maxCombo: G.maxCombo, counts: G.counts, chains: G.taunt.chains.slice(), tauntBonus: G.taunt.bonus, bot: G.bot, asGlubbb: G.asGlubbb, diff: G.diff };
+  r.rank = rankFor(r); RESULT = r;
+  if (!r.bot) { const key = G.def.id + ':' + G.diff + (G.asGlubbb ? ':g' : ''); const b = SAVE.best[key]; if (!b || b.score < r.score) SAVE.best[key] = { score: r.score, rank: r.rank }; save(); }
+  if (G.mode === 'story') WEEK.results.push(r);
+  state = 'results'; stateT = performance.now() / 1000; sfx('confirm');
+}
+// ---------- story
+const PANELS = {
+  cut_intro_1: [['', 'One night in WORLDS, BF follows a funky beat into a bright meadow stage...'], ['BF', 'Beep?']],
+  cut_intro_2: [['GLUBBB', 'glubbb! u sing? me sing too. glubbb glubbb!'], ['', 'The Glubbb points his long nose at the speakers. It is ON.']],
+  cut_after1: [['GLUBBB', 'u gud!! me name Glubbb. dis my nose. it very long.'], ['BF', 'Bep bop! (Nice nose.)'], ['GLUBBB', 'again? AGAIN!']],
+  cut_after2: [['GLUBBB', 'u thirsty? me share almond water. we frends now?'], ['BF', 'Beep! (Friends!)'], ['', 'A yellow door creaks open. The Backrooms hum along to the beat.']],
+  cut_after3_1: [['', 'The sky goes dark and tears in two: blue on the left, rainbow on the right.'], ['NIGHTMARE', 'LITTLE SINGERS. YOUR SONG ENDS HERE.']],
+  cut_after3_2: [['GLUBBB', 'no!! u leev my frend alone.'], ['GLUBBB', 'me + u. we sing TOGETHR!'], ['BF', 'Beep bop skee-dah!']],
+  cut_end_1: [['', 'NIGHTMARE tears down the middle... and flickers out.']],
+  cut_end_2: [['GLUBBB', 'we did it!! nose five!'], ['', 'BF high-fives the tip of the Glubbb\'s long nose. GLUBBB NATION cheers.'], ['', 'NEW: play as the Glubbb in Freeplay!']],
+};
+const STORY = [{ cut: ['cut_intro_1', 'cut_intro_2'] }, { song: 0 }, { cut: ['cut_after1'] }, { song: 1 }, { cut: ['cut_after2'] }, { song: 2 }, { cut: ['cut_after3_1', 'cut_after3_2'] }, { song: 3 }, { cut: ['cut_end_1', 'cut_end_2'] }, { done: true }];
+let CUT = null;
+function storyStart(diff) { WEEK = { diff, step: -1, results: [] }; storyNext(); }
+function storyNext() {
+  WEEK.step++; const s = STORY[WEEK.step];
+  if (!s) { state = 'menu'; return; }
+  if (s.cut) { CUT = { list: s.cut.slice(), panel: 0, line: 0, t: performance.now() / 1000 }; state = 'cutscene'; menuMusic(true); }
+  else if (s.song != null) { menuMusic(false); startSong(s.song, WEEK.diff, { mode: 'story' }); }
+  else { SAVE.weekBeaten = true; save(); state = 'weekdone'; stateT = performance.now() / 1000; sfx('confirm'); }
+}
+function cutAdvance() {
+  const lines = PANELS[CUT.list[CUT.panel]] || [];
+  const el = performance.now() / 1000 - CUT.t, full = (lines[CUT.line] || ['', ''])[1].length / 45;
+  if (el < full) { CUT.t -= 99; return; } // finish typing first
+  CUT.line++; CUT.t = performance.now() / 1000; sfx('blip');
+  if (CUT.line >= lines.length) { CUT.line = 0; CUT.panel++; if (CUT.panel >= CUT.list.length) storyNext(); }
+}
+// ---------- menu music loop
+let MM = null;
+function menuMusic(on) {
+  const ac = AU.ac; if (!ac) return;
+  if (!on) { if (MM) { const b = MM.bus; b.gain.setTargetAtTime(0, ac.currentTime, 0.05); setTimeout(() => b.disconnect(), 500); MM = null; } return; }
+  if (MM) return;
+  const S = buildSong(MENU_SONG), bus = ac.createGain(); bus.gain.value = 0.6; bus.connect(AU.master);
+  MM = { S, bus, startAt: ac.currentTime + 0.1, ei: 0 };
+}
+setInterval(() => {
+  if (!MM || !AU.ac || AU.ac.state !== 'running') return;
+  const ac = AU.ac; let now = ac.currentTime - MM.startAt;
+  if (MM.ei >= MM.S.ev.length && now > MM.S.bars * MM.S.bar - 0.15) { MM.startAt += MM.S.bars * MM.S.bar; MM.ei = 0; now = ac.currentTime - MM.startAt; }
+  const ev = MM.S.ev; const buses = { music: MM.bus, p: MM.bus, o: MM.bus };
+  while (MM.ei < ev.length && ev[MM.ei].t < now + 0.2) { const e = ev[MM.ei++]; const at = MM.startAt + e.t; if (at >= ac.currentTime - 0.02 && e.k !== 'lead') playEvent(e, Math.max(at, ac.currentTime), buses, {}); }
+}, 25);
+function menuBeat() { if (!MM || !AU.ac) return (performance.now() / 1000 * 128 / 60) % 1; const b = (AU.ac.currentTime - MM.startAt) / MM.S.beat; return ((b % 1) + 1) % 1; }
+// ---------- UI state
+let state = 'boot', stateT = 0, sel = 0, diffSel = 1, loaded = 0, artReady = false, playAsGlubbb = false;
+let BTN = [];
+function button(x, y, w, h, label, fn, active, size = 22) {
+  BTN.push({ x, y, w, h, fn });
+  g.save(); rrect(x, y, w, h, 12); g.fillStyle = active ? '#ff9b2e' : 'rgba(27,24,70,.85)'; g.fill(); g.lineWidth = 4; g.strokeStyle = active ? YEL : '#5c58a8'; g.stroke(); g.restore();
+  txt(label, x + w / 2, y + h / 2 + 1, size, active ? '#fff' : YEL, 'center');
+}
+function go(s) { state = s; sel = 0; stateT = performance.now() / 1000; }
+const MENU_ITEMS = [['STORY MODE', () => go('story')], ['FREEPLAY', () => go('freeplay')], ['OPTIONS', () => go('options')]];
+function confirmKey() {
+  if (state === 'boot') { if (artReady) { auUnlock(); menuMusic(true); go('title'); sfx('confirm'); } }
+  else if (state === 'title') { go('menu'); sfx('confirm'); }
+  else if (state === 'menu') { sfx('confirm'); MENU_ITEMS[sel][1](); }
+  else if (state === 'story') { sfx('confirm'); storyStart(diffSel); }
+  else if (state === 'freeplay') { sfx('confirm'); menuMusic(false); startSong(sel, diffSel, { mode: 'free', asGlubbb: playAsGlubbb && SAVE.weekBeaten }); }
+  else if (state === 'options') optionAct(sel, 0);
+  else if (state === 'cutscene') cutAdvance();
+  else if (state === 'results') { if (G && G.mode === 'story') storyNext(); else { go('freeplay'); sel = RESULT ? RESULT.idx : 0; menuMusic(true); } }
+  else if (state === 'weekdone') { go('menu'); }
+  else if (state === 'gameover') { if (performance.now() / 1000 - stateT > 0.6) startSong(G.idx, G.diff, { mode: G.mode, asGlubbb: G.asGlubbb }); }
+}
+function backKey() {
+  if (state === 'menu') go('title');
+  else if (['story', 'freeplay', 'options'].includes(state)) go('menu');
+  else if (state === 'cutscene') { // skip all panels of this cutscene
+    CUT.panel = CUT.list.length; storyNext();
+  } else if (state === 'gameover') { menuMusic(true); go(G.mode === 'story' ? 'story' : 'freeplay'); }
+  else if (state === 'play') togglePause();
+  sfx('back');
+}
+function togglePause() {
+  if (!G || G.over || G.ended) return; G.paused = !G.paused; sel = 0;
+  if (G.paused) AU.ac.suspend(); else AU.ac.resume();
+}
+function pauseAct(i) {
+  if (i === 0) togglePause();
+  else if (i === 1) { G.paused = false; AU.ac.resume(); startSong(G.idx, G.diff, { mode: G.mode, asGlubbb: G.asGlubbb }); }
+  else if (i === 2) { G.bot = !G.bot; }
+  else { G.paused = false; AU.ac.resume(); stopMusic(); G.over = true; menuMusic(true); go(G.mode === 'story' ? 'story' : 'freeplay'); }
+}
+const OPTS = () => [['DOWNSCROLL: ' + (SAVE.downscroll ? 'ON' : 'OFF')], ['AUDIO OFFSET: ' + SAVE.offset + ' ms  (< >)'], ['RESET SAVE'], ['BACK']];
+function optionAct(i, d) {
+  if (i === 0) { SAVE.downscroll = !SAVE.downscroll; }
+  else if (i === 1) { SAVE.offset = Math.max(-300, Math.min(300, SAVE.offset + (d || 10))); }
+  else if (i === 2 && !d) { SAVE.weekBeaten = false; SAVE.best = {}; playAsGlubbb = false; }
+  else if (i === 3 && !d) { go('menu'); }
+  save(); sfx('blip');
+}
+// ---------- drawing: play
+const LANE_X = i => i < 4 ? 92 + i * 70 : VW - 302 + (i - 4) * 70;
+function strumY() { return SAVE.downscroll ? VH - 92 : 78; }
+function drawWorld(si, t, beatPh, now) {
+  g.save(); g.translate(VW / 2, VH / 2); g.scale(G ? G.zoom : 1, G ? G.zoom : 1); g.translate(-VW / 2, -VH / 2);
+  const camX = G ? G.camX : 0;
+  drawStage(si, camX, now, beatPh);
+  g.translate(-camX * 0.9, 0);
+  // crowd cameos (WORLDS Glubbb variants)
+  const crowd = ['crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party'], cx = [40, 345, 640, 925];
+  crowd.forEach((c, i) => { const im = ART[c]; if (!im) return; const b = Math.max(0, 1 - ((beatPh + i * 0.5) % 1) * 3); const k = 1.25;
+    g.save(); g.translate(cx[i], 396 - b * 6); g.scale(i % 2 ? -k : k, k * (1 - b * 0.04)); g.drawImage(im, -im.width / 2, -im.height); g.restore(); });
+  // speakers (GF spot)
+  const sp = ART.speakers; if (sp) { const k = 0.9; g.drawImage(sp, 485 - sp.width * k / 2, 425 - sp.height * k, sp.width * k, sp.height * k + (beatPh < 0.15 ? 3 : 0)); }
+  const A = G ? G.anims : {};
+  if (G) {
+    const team = G.def.team;
+    if (team) { drawChar(G.opp, 485, 335, 'right', A[G.opp], beatPh, now); drawChar(G.partner, 600, 480, 'left', A[G.partner], beatPh, now); drawChar(G.player, 780, 482, 'left', A[G.player], beatPh, now); }
+    else { drawChar(G.opp, 230, 480, 'right', A[G.opp], beatPh, now); drawChar(G.player, 740, 482, 'left', A[G.player], beatPh, now); }
+  }
+  g.restore();
+}
+function drawNotes(t) {
+  const sy = strumY(), dir = SAVE.downscroll ? -1 : 1, pxs = 450 * G.speed, now = performance.now() / 1000;
+  for (let i = 0; i < 8; i++) { // receptors
+    const lane = i % 4, x = LANE_X(i), fx = now - G.strumFx[i];
+    let kind = 'strum'; if (i >= 4 && G.pressed[lane]) kind = 'press'; if (fx < 0.15) kind = 'confirm';
+    const c = arrowCanvas(lane, kind), s = kind === 'confirm' ? 1.08 : kind === 'press' ? 0.92 : 1;
+    g.drawImage(c, x - c.width * s / 2, sy - c.height * s / 2, c.width * s, c.height * s);
+  }
+  for (const n of G.notes) {
+    const dy = (n.t - t) * pxs; if (dy > VH + 80) break;
+    const end = n.hold ? (n.t + n.hold - t) * pxs : dy; if (end < -80 || (n.done && !n.hold)) continue;
+    if (n.missed && dy < -80) continue;
+    const lane = n.lane, x = LANE_X(n.side === 'o' ? lane : lane + 4);
+    if (n.hold && end > 0 && !n.dropped) { const y0 = sy + (n.hit ? 0 : Math.max(dy, 0)) * dir, y1 = sy + end * dir;
+      g.fillStyle = n.missed ? 'rgba(120,120,140,.5)' : LANE_COL[lane]; g.strokeStyle = NAVY; g.lineWidth = 3;
+      const top = Math.min(y0, y1), h = Math.abs(y1 - y0); if (h > 2) { g.fillRect(x - 9, top, 18, h); g.strokeRect(x - 9, top, 18, h); } }
+    if (!n.hit && dy > -80) { const c = arrowCanvas(lane, 'note'); g.globalAlpha = n.missed ? 0.35 : 1; g.drawImage(c, x - c.width / 2, sy + dy * dir - c.height / 2); g.globalAlpha = 1; }
+  }
+}
+function stopwatch(x, y, r, frac, label) {
+  g.save(); g.fillStyle = NAVY; g.fillRect(x - 6, y - r - 12, 12, 10); g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.fill();
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff6d8'; g.fill();
+  g.beginPath(); g.moveTo(x, y); g.arc(x, y, r - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); g.closePath(); g.fillStyle = '#ff9b2e'; g.fill();
+  g.strokeStyle = NAVY; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(frac * 6.283) * (r - 4), y - Math.cos(frac * 6.283) * (r - 4)); g.stroke(); g.restore();
+  txt(label, x + r + 12, y, 18, YEL, 'left');
+}
+function drawHUD(t, now) {
+  drawNotes(t);
+  const down = SAVE.downscroll, hy = down ? 62 : VH - 84, w = 460, x0 = VW / 2 - w / 2;
+  g.fillStyle = NAVY; rrect(x0 - 5, hy - 5, w + 10, 22, 8); g.fill();
+  const split = x0 + w * (1 - Math.max(0, Math.min(1, G.health)));
+  g.fillStyle = CHARS[G.opp].color; g.fillRect(x0, hy, split - x0, 12); g.fillStyle = CHARS[G.player].color; g.fillRect(split, hy, x0 + w - split, 12);
+  const bop = 1 + Math.max(0, 1 - beatPhase(t) * 4) * 0.12;
+  drawIcon(G.opp, split - 34, hy + 6, 74 * bop, G.health > 0.8, CHARS[G.opp].faces === 'left');
+  drawIcon(G.player, split + 34, hy + 6, 74 * bop, G.health < 0.2, CHARS[G.player].faces === 'right');
+  const acc = (accuracy() * 100).toFixed(2);
+  txt(`SCORE: ${G.score}   MISSES: ${G.misses}   ACCURACY: ${acc}%`, VW / 2, down ? 100 : VH - 36, 17, YEL, 'center');
+  const total = G.S.endT, frac = Math.max(0, Math.min(1, t / total)), left = Math.max(0, total - t);
+  stopwatch(40, down ? 34 : VH - 36, 18, frac, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}  ${G.def.name.toUpperCase()}`);
+  // popups (judgements)
+  G.popups = G.popups.filter(p => now - p.t < 0.6);
+  for (const p of G.popups) { const a = (now - p.t) / 0.6; g.globalAlpha = 1 - a; txt(p.text, VW / 2 + (p.big ? 0 : 0), (p.big ? 300 : 238) - a * 30, p.big ? 34 : 30, p.col, 'center'); g.globalAlpha = 1; }
+  if (G.combo >= 5) txt(G.combo + ' COMBO', VW / 2, 272, 20, '#fff', 'center');
+  // taunt UI
+  const T = G.taunt;
+  if (T.avail) { const fl = 0.6 + 0.4 * Math.sin(now * 10); g.globalAlpha = fl; txt(IS_TOUCH ? 'TAUNT ON THE BEAT!' : 'TAUNT! [SPACE] ON THE BEAT', VW / 2, down ? 470 : 170, 20, '#ff6ad5', 'center'); g.globalAlpha = 1;
+    if (T.chain) txt('CHAIN x' + T.chain, VW / 2, down ? 440 : 198, 22, YEL, 'center'); }
+  if (T.rating && now - T.ratingT < 1.2) { const a = (now - T.ratingT) / 1.2, s = 1 + Math.max(0, 0.3 - a) * 2; g.globalAlpha = 1 - a * a;
+    txt(T.rating, VW / 2, 140, 44 * s, T.rating === 'Perfect!' ? '#7dffef' : T.rating === 'Off-beat!' ? '#ff5a6a' : YEL, 'center'); g.globalAlpha = 1; }
+  if (G.bot) txt('BOTPLAY', VW / 2, down ? VH - 30 : 30, 22, '#fff', 'center');
+  // countdown
+  const beat = t / G.S.beat, cd = (G.S.sections[0].bars - 1) * 4;
+  if (beat >= cd && beat < cd + 4) { const i = Math.floor(beat - cd), a = beat - cd - i; g.globalAlpha = 1 - a; txt(['3', '2', '1', 'GO!'][i], VW / 2, VH / 2 - 20, 80 - a * 10, i === 3 ? '#7dffef' : YEL, 'center'); g.globalAlpha = 1; }
+  if (t < 0.2 && G.mode) txt(G.def.name.toUpperCase(), VW / 2, VH / 2 - 90, 40, '#fff', 'center');
+  // touch controls
+  if (IS_TOUCH) {
+    for (let l = 0; l < 4; l++) { const zx = l * VW / 4, zy = VH * 0.62; g.fillStyle = G.pressed[l] ? 'rgba(255,255,255,.22)' : 'rgba(27,24,70,.18)'; g.fillRect(zx + 4, zy, VW / 4 - 8, VH - zy - 4);
+      g.strokeStyle = LANE_COL[l]; g.lineWidth = 3; g.strokeRect(zx + 4, zy, VW / 4 - 8, VH - zy - 4); const c = arrowCanvas(l, G.pressed[l] ? 'press' : 'note'); g.globalAlpha = 0.55; g.drawImage(c, zx + VW / 8 - 30, VH - 110, 60, 60); g.globalAlpha = 1; }
+    const tb = TAUNT_BTN; g.beginPath(); g.arc(tb.x, tb.y, tb.r, 0, 7); g.fillStyle = T.avail ? 'rgba(255,106,213,.85)' : 'rgba(27,24,70,.6)'; g.fill(); g.lineWidth = 4; g.strokeStyle = YEL; g.stroke(); txt('TAUNT', tb.x, tb.y, 16, '#fff', 'center');
+    rrect(VW / 2 - 34, 6, 68, 34, 8); g.fillStyle = 'rgba(27,24,70,.8)'; g.fill(); txt('II', VW / 2, 23, 18, YEL, 'center');
+  }
+}
+const TAUNT_BTN = { x: VW / 2, y: VH * 0.5, r: 44 };
+function beatPhase(t) { if (!G) return 0; const b = t / G.S.beat; return ((b % 1) + 1) % 1; }
+// ---------- drawing: menus
+function menuBg(now) { drawStage(0, Math.sin(now * 0.3) * 40, now, menuBeat()); g.fillStyle = 'rgba(27,24,70,.35)'; g.fillRect(0, 0, VW, VH); }
+function logo(y, now) {
+  const b = 1 + Math.max(0, 1 - menuBeat() * 4) * 0.05;
+  g.save(); g.translate(VW / 2, y); g.scale(b, b); g.rotate(-0.04);
+  if (ART.logo) { const im = ART.logo, k = 420 / im.width; g.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); }
+  else { txt("WORLDS", 0, -34, 64, '#5fd35a', 'center', NAVY, 14); txt("FUNKIN'", 0, 30, 72, YEL, 'center', NAVY, 14); }
+  g.restore();
+}
+function drawMenus(now) {
+  const bp = menuBeat();
+  if (state === 'boot') { g.fillStyle = NAVY; g.fillRect(0, 0, VW, VH); logo(190, now);
+    txt(artReady ? (IS_TOUCH ? 'TAP TO START' : 'CLICK OR PRESS ENTER') : 'LOADING ' + Math.round(loaded * 100) + '%', VW / 2, 380, 28, '#fff', 'center');
+    txt('turn sound on (iPhone/iPad: silent switch off)', VW / 2, 430, 14, '#9aa0d8', 'center', null); return; }
+  menuBg(now);
+  if (state === 'title') {
+    logo(150, now); const A = {};
+    drawChar('glubbb', 250, 500, 'right', null, bp, now); drawChar('bf', 720, 500, 'left', null, bp, now);
+    txt('GLUBBB WEEK', VW / 2, 268, 30, '#fff', 'center');
+    if (Math.floor(now * 2) % 2) txt(IS_TOUCH ? 'TAP TO PLAY' : 'PRESS ENTER', VW / 2, 330, 30, YEL, 'center');
+    txt('a WORLDS rhythm mod', VW / 2, VH - 22, 14, '#ccd', 'center', NAVY, 3);
+  } else if (state === 'menu') {
+    logo(110, now); MENU_ITEMS.forEach((it, i) => button(VW / 2 - 160, 220 + i * 78, 320, 60, it[0], () => { sel = i; confirmKey(); }, sel === i, 26));
+  } else if (state === 'story') {
+    txt('STORY MODE', VW / 2, 50, 36, YEL, 'center');
+    g.fillStyle = 'rgba(27,24,70,.8)'; rrect(110, 90, 740, 270, 18); g.fill();
+    drawChar('glubbb', 240, 340, 'right', null, bp, now); drawChar('bf', 720, 345, 'left', null, bp, now);
+    txt('GLUBBB WEEK', VW / 2, 130, 36, '#5fd35a', 'center');
+    SONGS.forEach((s, i) => txt(s.name.toUpperCase() + (s.team ? '  (vs NIGHTMARE)' : ''), VW / 2, 185 + i * 36, 20, '#fff', 'center'));
+    button(VW / 2 - 230, 390, 60, 56, '<', () => { diffSel = (diffSel + 2) % 3; sfx('blip'); }, false, 26);
+    txt(DIFFS[diffSel], VW / 2, 418, 32, ['#9cff6a', YEL, '#ff5a6a'][diffSel], 'center');
+    button(VW / 2 + 170, 390, 60, 56, '>', () => { diffSel = (diffSel + 1) % 3; sfx('blip'); }, false, 26);
+    button(VW / 2 - 110, 462, 220, 56, 'PLAY', () => confirmKey(), true, 26);
+    button(20, 20, 90, 40, 'BACK', backKey, false, 16);
+  } else if (state === 'freeplay') {
+    txt('FREEPLAY', VW / 2, 44, 34, YEL, 'center');
+    SONGS.forEach((s, i) => { const key = s.id + ':' + diffSel + (playAsGlubbb ? ':g' : ''), b = SAVE.best[key];
+      button(150, 80 + i * 70, 660, 56, '', () => { if (sel === i) confirmKey(); else { sel = i; sfx('blip'); } }, sel === i);
+      txt(s.name.toUpperCase(), 180, 108 + i * 70, 24, sel === i ? '#fff' : YEL, 'left');
+      txt(b ? `${b.score}  ${b.rank}` : '-', 790, 108 + i * 70, 20, '#fff', 'right'); });
+    button(VW / 2 - 230, 372, 60, 50, '<', () => { diffSel = (diffSel + 2) % 3; sfx('blip'); }, false, 24);
+    txt(DIFFS[diffSel], VW / 2, 397, 28, ['#9cff6a', YEL, '#ff5a6a'][diffSel], 'center');
+    button(VW / 2 + 170, 372, 60, 50, '>', () => { diffSel = (diffSel + 1) % 3; sfx('blip'); }, false, 24);
+    if (SAVE.weekBeaten) button(VW / 2 - 180, 436, 360, 46, 'PLAYING AS: ' + (playAsGlubbb ? 'GLUBBB' : 'BF') + (IS_TOUCH ? '' : ' [TAB]'), toggleChar, playAsGlubbb, 18);
+    else txt('Beat Glubbb Week to unlock playing as the Glubbb', VW / 2, 458, 16, '#ccd', 'center');
+    button(VW / 2 - 110, 490, 220, 44, 'PLAY', () => confirmKey(), true, 22);
+    button(20, 20, 90, 40, 'BACK', backKey, false, 16);
+  } else if (state === 'options') {
+    txt('OPTIONS', VW / 2, 60, 36, YEL, 'center');
+    OPTS().forEach((o, i) => button(VW / 2 - 240, 120 + i * 80, 480, 60, o[0], () => { sel = i; optionAct(i, 0); }, sel === i, 20));
+    button(VW / 2 - 320, 200, 60, 60, '-', () => optionAct(1, -10), false, 26); button(VW / 2 + 260, 200, 60, 60, '+', () => optionAct(1, 10), false, 26);
+    txt('Offset: raise it if notes feel early, lower it if they feel late.', VW / 2, 470, 14, '#ccd', 'center', NAVY, 3);
+  } else if (state === 'cutscene') {
+    const name = CUT.list[CUT.panel], im = ART[name], lines = PANELS[name] || [];
+    g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
+    if (im) { const k = Math.min(VW / im.width, (VH - 130) / im.height); g.drawImage(im, (VW - im.width * k) / 2, 6, im.width * k, im.height * k); }
+    const [who, line] = lines[CUT.line] || ['', '']; const shown = line.slice(0, Math.floor((now - CUT.t) * 45));
+    g.fillStyle = '#fff6d8'; rrect(30, VH - 130, VW - 60, 112, 14); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
+    if (who) { const ch = who === 'GLUBBB' ? 'glubbb' : who === 'BF' ? 'bf' : who === 'NIGHTMARE' ? 'nightmare' : null; if (ch) drawIcon(ch, 90, VH - 74, 80, false, ch === 'bf');
+      txt(who, 150, VH - 112, 20, CHARS[(who === 'BF' ? 'bf' : who.toLowerCase())]?.color || YEL, 'left'); }
+    g.font = '700 21px "Trebuchet MS", sans-serif'; g.fillStyle = NAVY; g.textAlign = 'left'; g.textBaseline = 'top';
+    wrap(shown, who ? 150 : 60, VH - 92, VW - (who ? 210 : 120), 26);
+    txt(IS_TOUCH ? 'tap: next   (skip ⏭ top-right)' : 'ENTER: next   ESC: skip', VW - 50, VH - 30, 12, '#6a6a8a', 'right', null);
+    button(VW - 110, 14, 92, 38, 'SKIP', backKey, false, 16);
+  } else if (state === 'results' || state === 'weekdone') drawResults(now);
+}
+function wrap(s, x, y, maxW, lh) { const words = s.split(' '); let line = ''; for (const w of words) { const tst = line ? line + ' ' + w : w; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tst; } g.fillText(line, x, y); }
+const RANK_COL = { P: '#ff6ad5', S: '#7dffef', A: '#9cff6a', B: YEL, C: '#ffb35a', D: '#ff5a6a' };
+function drawResults(now) {
+  g.fillStyle = 'rgba(27,24,70,.82)'; g.fillRect(0, 0, VW, VH);
+  if (state === 'results') { const r = RESULT;
+    txt(r.name.toUpperCase() + ' CLEAR!', VW / 2, 56, 38, YEL, 'center');
+    const s = 1 + Math.max(0, 0.4 - (now - stateT)) * 2; txt(r.rank, 760, 240, 150 * s, RANK_COL[r.rank], 'center', NAVY, 18); txt('RANK', 760, 345, 22, '#fff', 'center');
+    const L = [['SCORE', r.score], ['ACCURACY', (r.acc * 100).toFixed(2) + '%'], ['MISSES', r.misses], ['MAX COMBO', r.maxCombo], ['SICK / GOOD / BAD', `${r.counts.sick} / ${r.counts.good} / ${r.counts.bad}`], ['TAUNT BONUS', r.tauntBonus], ['BEST TAUNT CHAIN', r.chains.length ? Math.max(...r.chains) : 0]];
+    L.forEach(([a, b], i) => { txt(a, 90, 130 + i * 44, 22, '#fff', 'left'); txt(String(b), 560, 130 + i * 44, 22, YEL, 'right'); });
+    txt('P rank = no misses + a "Perfect!" taunt chain (6+) + 90% accuracy', VW / 2, 455, 15, '#ccd', 'center', NAVY, 3);
+    if (r.bot) txt('(botplay - not saved)', VW / 2, 480, 14, '#ccd', 'center', null);
+    if (Math.floor(now * 2) % 2) txt(IS_TOUCH ? 'TAP TO CONTINUE' : 'PRESS ENTER', VW / 2, 512, 22, '#fff', 'center');
+  } else { const rs = WEEK.results; const tot = rs.reduce((a, r) => a + r.score, 0), acc = rs.reduce((a, r) => a + r.acc, 0) / Math.max(1, rs.length);
+    const wr = rs.every(r => r.rank === 'P') ? 'P' : rankFor({ acc, misses: 1, chains: [] });
+    txt('GLUBBB WEEK COMPLETE!', VW / 2, 60, 40, YEL, 'center');
+    rs.forEach((r, i) => { txt(r.name.toUpperCase(), 140, 140 + i * 50, 24, '#fff', 'left'); txt(String(r.score), 600, 140 + i * 50, 24, YEL, 'right'); txt(r.rank, 680, 140 + i * 50, 30, RANK_COL[r.rank], 'center'); });
+    txt('TOTAL ' + tot, 140, 360, 28, '#fff', 'left'); txt('WEEK RANK ' + wr, 600, 360, 28, RANK_COL[wr], 'right');
+    drawChar('glubbb', 820, 470, 'left', { pose: 'taunt', t: now - (now % 0.6), until: now + 1 }, menuBeat(), now);
+    txt('UNLOCKED: play as the GLUBBB in Freeplay!', VW / 2, 430, 22, '#5fd35a', 'center');
+    if (Math.floor(now * 2) % 2) txt(IS_TOUCH ? 'TAP TO CONTINUE' : 'PRESS ENTER', VW / 2, 500, 22, '#fff', 'center'); }
+}
+function toggleChar() { if (!SAVE.weekBeaten) return; playAsGlubbb = !playAsGlubbb; sfx('blip'); }
+// ---------- input
+const KEYMAP = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 };
+window.addEventListener('keydown', e => {
+  auUnlock();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
+  if (state === 'play' && G && !G.paused) {
+    if (e.repeat) return;
+    if (e.code in KEYMAP) return lanePress(KEYMAP[e.code]);
+    if (e.code === 'Space') return tauntPress();
+    if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'KeyP') return togglePause();
+    if (e.code === 'KeyB') G.bot = !G.bot;
+    return;
+  }
+  if (state === 'play' && G && G.paused) {
+    if (e.code === 'ArrowUp' || e.code === 'KeyF') sel = (sel + 3) % 4; else if (e.code === 'ArrowDown' || e.code === 'KeyJ') sel = (sel + 1) % 4;
+    else if (e.code === 'Enter' || e.code === 'Space') pauseAct(sel); else if (e.code === 'Escape') togglePause(); return;
+  }
+  const up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown', lf = e.code === 'ArrowLeft', rt = e.code === 'ArrowRight';
+  if (e.code === 'Enter' || e.code === 'Space') return confirmKey();
+  if (e.code === 'Escape' || e.code === 'Backspace') return backKey();
+  if (state === 'menu' && (up || dn)) { sel = (sel + (up ? 2 : 1)) % 3; sfx('blip'); }
+  if (state === 'freeplay') { if (up || dn) { sel = (sel + (up ? 3 : 1)) % 4; sfx('blip'); } if (e.code === 'Tab') toggleChar(); }
+  if ((state === 'story' || state === 'freeplay') && (lf || rt)) { diffSel = (diffSel + (lf ? 2 : 1)) % 3; sfx('blip'); }
+  if (state === 'options') { if (up || dn) { sel = (sel + (up ? 3 : 1)) % 4; sfx('blip'); } if ((lf || rt) && sel === 1) optionAct(1, lf ? -10 : 10); }
+});
+window.addEventListener('keyup', e => { if (state === 'play' && e.code in KEYMAP) laneRelease(KEYMAP[e.code]); });
+const PTR = new Map();
+function toLogical(e) { return { x: (e.clientX - OX) / SC, y: (e.clientY - OY) / SC }; }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); auUnlock(); if (e.pointerType === 'touch') IS_TOUCH = true;
+  const p = toLogical(e);
+  if (state === 'play' && G && !G.paused && !G.over) {
+    if (IS_TOUCH && Math.hypot(p.x - TAUNT_BTN.x, p.y - TAUNT_BTN.y) < TAUNT_BTN.r + 10) return tauntPress();
+    if (p.y < 46 && Math.abs(p.x - VW / 2) < 50) return togglePause();
+    if (p.y > VH * 0.45 || !IS_TOUCH) { const l = Math.max(0, Math.min(3, Math.floor(p.x / (VW / 4)))); PTR.set(e.pointerId, l); lanePress(l); }
+    return;
+  }
+  for (const b of BTN.slice().reverse()) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.fn(); return; }
+  if (['boot', 'title', 'cutscene', 'results', 'weekdone', 'gameover'].includes(state)) confirmKey();
+}, { passive: false });
+function ptrUp(e) { auUnlock(); const l = PTR.get(e.pointerId); if (l != null) { PTR.delete(e.pointerId); if (![...PTR.values()].includes(l)) laneRelease(l); } }
+cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
+document.addEventListener('touchstart', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchend', () => auUnlock());
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && G && !G.paused && !G.over && !G.ended) togglePause(); });
+// ---------- main loop
+let lastT = performance.now();
+function frame() {
+  const nowMs = performance.now(), dt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs; const now = nowMs / 1000;
+  BTN = [];
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+  g.setTransform(SC * DPR, 0, 0, SC * DPR, OX * DPR, OY * DPR); g.save(); g.beginPath(); g.rect(0, 0, VW, VH); g.clip();
+  try {
+    if ((state === 'play' || state === 'gameover') && G) {
+      if (state === 'play') { pump(); updatePlay(dt); }
+      const t = songTime();
+      drawWorld(G.idx, t, beatPhase(t), now);
+      if (state === 'play') { drawHUD(t, now); if (G.paused) drawPause(); }
+      else { g.fillStyle = 'rgba(10,8,30,.75)'; g.fillRect(0, 0, VW, VH); drawChar(G.player, VW / 2, 470, 'left', { pose: 'miss', t: now, until: now + 1 }, 0, now);
+        txt('GAME OVER', VW / 2, 120, 64, '#ff5a6a', 'center'); txt(IS_TOUCH ? 'TAP: RETRY' : 'ENTER: RETRY   ESC: QUIT', VW / 2, 200, 24, YEL, 'center');
+        if (IS_TOUCH) button(20, 20, 90, 40, 'QUIT', backKey, false, 16); }
+    } else drawMenus(now);
+  } catch (err) { console.error(err); }
+  g.restore(); requestAnimationFrame(frame);
+}
+function drawPause() {
+  g.fillStyle = 'rgba(10,8,30,.7)'; g.fillRect(0, 0, VW, VH); txt('PAUSED', VW / 2, 90, 54, YEL, 'center');
+  ['RESUME', 'RESTART', 'BOTPLAY: ' + (G.bot ? 'ON' : 'OFF'), 'EXIT TO MENU'].forEach((s, i) => button(VW / 2 - 170, 160 + i * 76, 340, 60, s, () => pauseAct(i), sel === i, 24));
+}
+// ---------- boot
+loadArt(p => loaded = p).then(() => { artReady = true;
+  if (Q.has('song')) { const go2 = () => { auUnlock(); startSong(+Q.get('song') || 0, Q.has('diff') ? +Q.get('diff') : 1, { mode: 'free', asGlubbb: Q.has('glubbb') }); };
+    if (Q.has('auto')) go2(); else state = 'boot'; window.__startTest = go2; }
+});
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.WF = { get state() { return state; }, get G() { return G; }, startSong, storyStart, confirmKey, backKey, lanePress, laneRelease, tauntPress, songTime, SONGS, SAVE, go };
