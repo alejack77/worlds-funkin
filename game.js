@@ -641,8 +641,9 @@ Promise.all([loadArt(p => loaded = p), Promise.race([loadOfficialBF(), new Promi
     if (Q.has('auto')) go2(); else state = 'boot'; window.__startTest = go2; }
 });
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !Q.has('nosw')) {
   // new builds: the browser re-checks sw.js on every visit; the new worker activates at once and reloads open tabs (see sw.js)
+  { const had = !!navigator.serviceWorker.controller; let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !rl) { rl = true; location.reload(); } }); } // a newer build took over: reload into it
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); setInterval(() => r.update().catch(() => {}), 5 * 60 * 1000); }).catch(() => {});
 }
 window.WF = { get state() { return state; }, get G() { return G; }, startSong, storyStart, confirmKey, backKey, lanePress, laneRelease, tauntPress, songTime, SONGS, SAVE, go };

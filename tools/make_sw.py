@@ -15,7 +15,7 @@ self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c =
 self.addEventListener('activate', e => {{ e.waitUntil((async () => {{
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);   // drop every older build's cache
   await self.clients.claim();
-  for (const c of await self.clients.matchAll({{ type: 'window' }})) {{ try {{ await c.navigate(c.url); }} catch (e) {{}} }}   // open tabs jump to the new build
+  // (open tabs reload themselves on 'controllerchange', see game.js. Never await client.navigate() here: fetches wait for activation to finish = deadlock)
 }})()); }});
 self.addEventListener('fetch', e => {{
   if (e.request.method !== 'GET') return;
