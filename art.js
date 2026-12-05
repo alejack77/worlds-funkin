@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '5';
+const ART_VER = '6';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt',
@@ -36,6 +36,7 @@ function prepSprite(im, trimIt) {
   const A = (px, py) => d[(py * w + px) * 4 + 3];
   const corners = [A(0, 0), A(w - 1, 0), A(0, h - 1), A(w - 1, h - 1)];
   if (Math.min(...corners) > 200) removePaper(d, w, h);
+  flattenInterior(d, w, h); // solid fills, keep only the cut-out edge antialiased
   if (!trimIt) { x.putImageData(id, 0, 0); return c; }
   // trim
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -45,6 +46,17 @@ function prepSprite(im, trimIt) {
   const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
   o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
   return o;
+}
+function flattenInterior(d, w, h) {
+  const n = w * h, mark = new Uint8Array(n);
+  const A = p => d[p * 4 + 3];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const p = y * w + x; if (!A(p)) continue;
+    let inr = true;
+    for (let dy = -1; dy <= 1 && inr; dy++) for (let dx = -1; dx <= 1; dx++) if (!A(p + dy * w + dx)) inr = false;
+    if (inr) mark[p] = 1;
+  }
+  for (let p = 0; p < n; p++) if (mark[p]) d[p * 4 + 3] = 255;
 }
 function removePaper(d, w, h) {
   // paper colour = median of the border pixels
@@ -105,8 +117,12 @@ function iconFor(ch, losing) {
   if (!base) { // derive a head icon from the idle drawing
     const key = 'auto_icon_' + ch;
     if (!DERIVED[key]) { const src = ART[ch + '_idle']; if (!src) return null;
-      const ch_h = ch === 'bf' ? Math.min(src.height, Math.round(src.width * 0.62)) : src.height;
-      const c = document.createElement('canvas'); c.width = src.width; c.height = ch_h; c.getContext('2d').drawImage(src, 0, 0); DERIVED[key] = c; }
+      // head crop (a square on the face), not the full body — a tiny full-body icon disappears on the bar
+      const side = Math.min(src.width, Math.round(src.height * (ch === 'glubbb' ? 0.58 : 0.55)));
+      const sx = 0, sy = 0, c = document.createElement('canvas'); c.width = c.height = 300;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(src, sx, sy, Math.min(side, src.width), Math.min(side, src.height), 0, 0, 300, 300);
+      DERIVED[key] = c; }
     base = DERIVED[key];
   }
   if (losing) return { img: tinted('lose_' + ch, base, 'rgba(120,40,160,.45)'), fake: true };

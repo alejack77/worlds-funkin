@@ -26,7 +26,7 @@ function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w
 // ---------- characters
 const CHARS = {
   bf: { name: 'BOYFRIEND', h: 270, faces: 'left', color: '#31b0e8', voice: 'bf' },
-  glubbb: { name: 'GLUBBB', h: 235, faces: 'right', color: '#5fd35a', voice: 'glubbb' },
+  glubbb: { name: 'GLUBBB', h: 318, faces: 'right', color: '#5fd35a', voice: 'glubbb' },
   nightmare: { name: 'NIGHTMARE', h: 250, faces: 'none', color: '#7a5cff', voice: 'nightmare', float: true },
 };
 const DIRS = ['left', 'down', 'up', 'right'];
@@ -41,14 +41,14 @@ function poseImg(ch, pose) {
 // a sing pose snaps in with an overshoot, holds (with a tiny shake while a hold note is held), then eases back to idle.
 let BEATN = 0;
 const MISSFX = {};
-function drawChar(ch, x, y, face, anim, beatPh, now) {
-  const C = CHARS[ch]; const live = anim && now < anim.until;
+function drawChar(ch, x, y, face, anim, beatPh, now, hOverride) {
+  const C = CHARS[ch]; const charH = hOverride || C.h; const live = anim && now < anim.until;
   let pose = live ? anim.pose : 'idle';
   const flip = (C.faces === 'right' && face === 'left') || (C.faces === 'left' && face === 'right');
   if (flip && (pose === 'left' || pose === 'right')) pose = pose === 'left' ? 'right' : 'left'; // mirrored: swap sides
   if (ch === 'bf' && OFFBF.ok) return drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now);
   const pi = poseImg(ch, pose); if (!pi.img) return;
-  const idle = ART[ch + '_idle'] || pi.img; const s = C.h / idle.height;
+  const idle = ART[ch + '_idle'] || pi.img; const s = charH / idle.height;
   let sx = 1, sy = 1, rot = 0, dx = 0, dy = 0;
   const age = anim ? now - anim.t : 9, since = anim ? now - anim.until : 9; // since: time since the pose ended
   const pop = Math.exp(-age * 11), wob = Math.cos(age * 26);               // snap + overshoot
@@ -75,13 +75,20 @@ function drawChar(ch, x, y, face, anim, beatPh, now) {
   if (C.float) dy += Math.sin(now * 2.2) * 8;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.translate(x + dx, y + dy); g.rotate(rot); g.scale((flip ? -1 : 1) * sx * s, sy * s);
-  g.drawImage(pi.img, -pi.img.width / 2, -pi.img.height);
+  const body = (G && G.night && ch !== 'glubbb') ? moonlit(pi.img, 'moon_' + ch + '_' + pose) : pi.img;
+  g.drawImage(body, -body.width / 2, -body.height);
   if (live && pose === 'miss' && ch === 'bf') { // purple flash like FNF's miss
     const f = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35);
     if (f > 0.02) { const key = 'missfx_' + ch; const tc = MISSFX[key] || (MISSFX[key] = tinted(key, pi.img, 'rgba(128,40,210,.62)')); g.globalAlpha = f; g.drawImage(tc, -pi.img.width / 2, -pi.img.height); g.globalAlpha = 1; }
   }
-  if (G && G.night) { const nk = 'moon_' + ch + '_' + pose, tc = MISSFX[nk] || (MISSFX[nk] = tinted(nk, pi.img, 'rgba(70,90,230,1)')); g.globalAlpha = 0.25; g.drawImage(tc, -pi.img.width / 2, -pi.img.height); g.globalAlpha = 1; } // moonlight
   g.restore();
+}
+function moonlit(img, key) { // cool multiply, alpha stays 1 — never a transparent wash
+  if (DERIVED[key]) return DERIVED[key];
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
+  x.drawImage(img, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#d4dcff'; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);
+  return (DERIVED[key] = c);
 }
 // The real Boyfriend by the Funkin' Crew: Sparrow atlas frames at 24fps, with the base game's per-animation offsets (art.js loadOfficialBF)
 function drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now) {
@@ -96,7 +103,7 @@ function drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now) {
   g.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, px, py, f.w, f.h);
   const tint = (col, a, k) => { let c = MISSFX[k]; if (!c) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
   if (live && pose === 'miss') { const age = now - anim.t, fl = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35); if (fl > 0.02) tint('rgba(128,40,210,1)', 0.62 * fl, 'offmiss'); }
-  if (G && G.night) tint('rgba(70,90,230,1)', 0.25, 'offnight');
+  if (G && G.night) tint('rgba(40,55,140,1)', 0.12, 'offnight'); // light cool wash, still opaque
   g.restore();
 }
 function drawIcon(ch, x, y, size, losing, flip) {
@@ -395,7 +402,7 @@ function drawWorld(si, t, beatPh, now) {
   drawStage(si, camX, now, beatPh);
   g.translate(-camX * 0.9, 0);
   // crowd cameos (WORLDS Glubbb variants)
-  const crowd = ['crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party'], cx = [62, 372, 612, 902], cy = [404, 372, 372, 404], ch = [125, 84, 84, 125];
+  const crowd = ['crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party'], cx = [40, 58, 900, 928], cy = [442, 322, 322, 442], ch = [92, 52, 52, 92];
   [1, 2, 0, 3].forEach(i => { const c = crowd[i], im = ART[c]; if (!im) return; const b = Math.exp(-((beatPh + i * 0.5) % 1) * 5); const k = ch[i] / im.height;
     g.save(); g.imageSmoothingEnabled = true; g.translate(cx[i], cy[i] - b * 8); g.rotate((i % 2 ? 1 : -1) * 0.04 * b); g.scale(i % 2 ? -k : k, k * (1 - b * 0.06)); g.drawImage(im, -im.width / 2, -im.height); g.restore(); });
   // speakers (GF spot)
@@ -502,7 +509,9 @@ function drawMenus(now) {
   } else if (state === 'story') {
     txt('STORY MODE', VW / 2, 50, 36, YEL, 'center');
     g.fillStyle = 'rgba(27,24,70,.8)'; rrect(110, 90, 740, 270, 18); g.fill();
-    drawChar('glubbb', 240, 340, 'right', null, bp, now); drawChar('bf', 720, 345, 'left', null, bp, now);
+    g.save(); rrect(110, 90, 740, 270, 18); g.clip();
+    drawChar('glubbb', 240, 350, 'right', null, bp, now, 200); drawChar('bf', 720, 350, 'left', null, bp, now);
+    g.restore();
     txt('GLUBBB WEEK', VW / 2, 130, 36, '#5fd35a', 'center');
     SONGS.forEach((s, i) => txt(s.name.toUpperCase() + (s.team ? '  (vs NIGHTMARE)' : ''), VW / 2, 185 + i * 36, 20, '#fff', 'center'));
     button(VW / 2 - 230, 390, 60, 56, '<', () => { diffSel = (diffSel + 3) % 4; sfx('blip'); }, false, 26);
