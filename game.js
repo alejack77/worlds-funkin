@@ -14,6 +14,15 @@ function resize() {
 window.addEventListener('resize', resize); resize();
 // ---------- save
 const SAVE = Object.assign({ weekBeaten: false, best: {}, offset: 0, downscroll: false }, JSON.parse(localStorage.getItem('wf_save') || '{}'));
+// migrate older NIGHT score keys (songId:3 is unchanged; also fold any glubbb-glubbb-night:* keys)
+{ let moved = false; for (const k of Object.keys(SAVE.best || {})) {
+    const m = k.match(/^(glubbb-glubbb)-night(?::(\d+))?(?::g)?$/);
+    if (!m) continue;
+    const nk = 'glubbb-glubbb:3' + (k.endsWith(':g') ? ':g' : '');
+    const cur = SAVE.best[k]; const prev = SAVE.best[nk];
+    if (!prev || (cur && cur.score > prev.score)) SAVE.best[nk] = cur;
+    delete SAVE.best[k]; moved = true;
+  } if (moved) try { localStorage.setItem('wf_save', JSON.stringify(SAVE)); } catch (e) {} }
 function save() { try { localStorage.setItem('wf_save', JSON.stringify(SAVE)); } catch (e) {} }
 // ---------- text
 function txt(s, x, y, size = 20, col = YEL, align = 'left', outline = NAVY, lw) {
@@ -59,10 +68,10 @@ function drawChar(ch, x, y, face, anim, beatPh, now, hOverride) {
     if (pose === 'miss' && ch !== 'bf') dx += Math.sin(age * 60) * 5 * Math.max(0, 1 - age * 2);
   } else if (since >= 0 && since < 0.22 && anim) { // ease back to idle: little settle bounce
     const e = since / 0.22; const o = (1 - e) * Math.cos(e * 9) * 0.045; sy = 1 + o; sx = 1 - o * 0.6;
-  } else { // idle bop on the beat: squash down then stretch back, leaning left/right on alternate beats
-    const b = Math.exp(-beatPh * 5.5), side = BEATN % 2 ? 1 : -1;
-    sy = 1 - 0.05 * b; sx = 1 + 0.035 * b; rot = 0.022 * side * b; dy = 3 * b;
-    if (ch === 'glubbb') { rot += Math.sin(now * 3.1) * 0.012; }
+  } else { // smooth FNF idle bop (Bopeebo/Philly style): cosine dip on the beat, alternate lean
+    const dip = 0.5 + 0.5 * Math.cos(beatPh * Math.PI * 2); // 1 on the beat, 0 at mid-beat
+    const side = BEATN % 2 ? 1 : -1;
+    sy = 1 - 0.055 * dip; sx = 1 + 0.04 * dip; dy = 5 * dip; rot = 0.028 * side * dip;
   }
   if (pi.fake) {      // one drawing -> directional poses (nose stays attached: the whole drawing moves as one piece)
     const k = live ? Math.exp(-Math.max(0, age - 0.12) * 2.5) : 0, p = Math.exp(-age * 9);
@@ -73,7 +82,10 @@ function drawChar(ch, x, y, face, anim, beatPh, now, hOverride) {
     else if (live && pose === 'taunt') { dy -= 30 * Math.sin(Math.min(1, age * 3) * Math.PI); rot = -0.1 * Math.sin(age * 12); }
   } else if (live && pose === 'taunt') dy -= 20 * Math.sin(Math.min(1, age * 3) * Math.PI);
   if (C.float) dy += Math.sin(now * 2.2) * 8;
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.save();
+  g.fillStyle = 'rgba(12, 10, 28, 0.38)';
+  g.beginPath(); g.ellipse(x, y + 3, charH * 0.30, charH * 0.055, 0, 0, 7); g.fill(); // contact shadow stays on the ground
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.translate(x + dx, y + dy); g.rotate(rot); g.scale((flip ? -1 : 1) * sx * s, sy * s);
   const body = (G && G.night && ch !== 'glubbb') ? moonlit(pi.img, 'moon_' + ch + '_' + pose) : pi.img;
   g.drawImage(body, -body.width / 2, -body.height);
@@ -98,7 +110,10 @@ function drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now) {
   if (key === 'idle') fi = Math.min(list.length - 1, Math.floor(beatPh * (G && G.S ? G.S.beat : 0.47) * 24)); // one idle cycle per beat
   else { const age = now - anim.t; fi = Math.min(list.length - 1, Math.floor(age * 24)); if (anim.hold && key !== 'hey' && live && fi >= list.length - 1) fi = Math.max(0, list.length - 2 + (Math.floor(now * 24) % 2)); }
   const f = list[Math.max(0, Math.min(list.length - 1, fi | 0))] || list[0], s = C.h * 0.88 / OFFBF.base.h;
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(x, y); g.scale((flip ? -1 : 1) * s, s);
+  g.save();
+  g.fillStyle = 'rgba(12, 10, 28, 0.38)';
+  g.beginPath(); g.ellipse(x, y + 3, C.h * 0.26, C.h * 0.05, 0, 0, 7); g.fill();
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(x, y); g.scale((flip ? -1 : 1) * s, s);
   const px = f.dx - OFFBF.base.x, py = f.dy - OFFBF.base.y;
   g.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, px, py, f.w, f.h);
   const tint = (col, a, k) => { let c = MISSFX[k]; if (!c) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
@@ -140,7 +155,7 @@ function drawStage(si, camX, t, beatPh) {
   drawForest(si, camX, t, beatPh); // forest.js
 }
 // ---------- gameplay
-const DIFFS = ['EASY', 'NORMAL', 'HARD', 'NIGHT'], DIFF_COL = ['#9cff6a', YEL, '#ff5a6a', '#b48cff'];
+const DIFFS = ['EASY', 'NORMAL', 'HARD', 'NIGHTMARE'], DIFF_COL = ['#9cff6a', YEL, '#ff5a6a', '#e050ff'];
 const WIN = { sick: 0.045, good: 0.09, bad: 0.135, miss: 0.16 };
 const PTS = { sick: 350, good: 200, bad: 50 };
 const ACC = { sick: 1, good: 0.75, bad: 0.35 };
@@ -161,7 +176,7 @@ function filterNotes(notes, diff, def) {
 }
 function startSong(idx, diff, opts = {}) {
   auUnlock(); const ac = AU.ac;
-  if (diff === 3 && idx !== 0) diff = 2;               // NIGHT exists only for Glubbb Glubbb; the other songs play their Hard chart
+  if (diff === 3 && idx !== 0) diff = 2;               // NIGHTMARE exists only for Glubbb Glubbb; the other songs play their Hard chart
   const def = diff === 3 ? SONG_NIGHT : SONGS[idx], S = buildSong(def);
   const asGlubbb = !!opts.asGlubbb;
   let player = asGlubbb ? 'glubbb' : 'bf', opp = def.opp, partner = null;
@@ -401,10 +416,6 @@ function drawWorld(si, t, beatPh, now) {
   const camX = G ? G.camX : 0;
   drawStage(si, camX, now, beatPh);
   g.translate(-camX * 0.9, 0);
-  // crowd cameos (WORLDS Glubbb variants)
-  const crowd = ['crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party'], cx = [40, 58, 900, 928], cy = [442, 322, 322, 442], ch = [92, 52, 52, 92];
-  [1, 2, 0, 3].forEach(i => { const c = crowd[i], im = ART[c]; if (!im) return; const b = Math.exp(-((beatPh + i * 0.5) % 1) * 5); const k = ch[i] / im.height;
-    g.save(); g.imageSmoothingEnabled = true; g.translate(cx[i], cy[i] - b * 8); g.rotate((i % 2 ? 1 : -1) * 0.04 * b); g.scale(i % 2 ? -k : k, k * (1 - b * 0.06)); g.drawImage(im, -im.width / 2, -im.height); g.restore(); });
   // speakers (GF spot)
   drawLog(485, 424);
   const sp = ART.speakers; if (sp) { const k = 0.9; g.drawImage(sp, 485 - sp.width * k / 2, 425 - sp.height * k, sp.width * k, sp.height * k + (beatPh < 0.15 ? 3 : 0)); }
@@ -455,7 +466,7 @@ function drawHUD(t, now) {
   const acc = (accuracy() * 100).toFixed(2);
   txt(`SCORE: ${G.score}   MISSES: ${G.misses}   ACCURACY: ${acc}%`, VW / 2, down ? 100 : VH - 36, 17, YEL, 'center');
   const total = G.S.endT, frac = Math.max(0, Math.min(1, t / total)), left = Math.max(0, total - t);
-  stopwatch(40, down ? 34 : VH - 36, 18, frac, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}  ${G.def.name.toUpperCase()}`);
+  stopwatch(40, down ? 34 : VH - 36, 18, frac, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}  ${(SONGS[G.idx] || G.def).name.toUpperCase()}`);
   // popups (judgements)
   G.popups = G.popups.filter(p => now - p.t < 0.6);
   for (const p of G.popups) { const a = (now - p.t) / 0.6; g.globalAlpha = 1 - a; txt(p.text, VW / 2 + (p.big ? 0 : 0), (p.big ? 300 : 238) - a * 30, p.big ? 34 : 30, p.col, 'center'); g.globalAlpha = 1; }
@@ -467,6 +478,7 @@ function drawHUD(t, now) {
   if (T.rating && now - T.ratingT < 1.2) { const a = (now - T.ratingT) / 1.2, s = 1 + Math.max(0, 0.3 - a) * 2; g.globalAlpha = 1 - a * a;
     txt(T.rating, VW / 2, 140, 44 * s, T.rating === 'Perfect!' ? '#7dffef' : T.rating === 'Off-beat!' ? '#ff5a6a' : YEL, 'center'); g.globalAlpha = 1; }
   if (G.bot) txt('BOTPLAY', VW / 2, down ? VH - 30 : 30, 22, '#fff', 'center');
+  if (G.night) txt('NIGHTMARE', VW / 2, down ? (G.bot ? VH - 52 : VH - 30) : (G.bot ? 52 : 30), 18, '#e050ff', 'center');
   // countdown
   const beat = t / G.S.beat, cd = (G.S.sections[0].bars - 1) * 4;
   if (beat >= cd && beat < cd + 4) { const i = Math.floor(beat - cd), a = beat - cd - i; g.globalAlpha = 1 - a; txt(['3', '2', '1', 'GO!'][i], VW / 2, VH / 2 - 20, 80 - a * 10, i === 3 ? '#7dffef' : YEL, 'center'); g.globalAlpha = 1; }
@@ -516,7 +528,7 @@ function drawMenus(now) {
     SONGS.forEach((s, i) => txt(s.name.toUpperCase() + (s.team ? '  (vs NIGHTMARE)' : ''), VW / 2, 185 + i * 36, 20, '#fff', 'center'));
     button(VW / 2 - 230, 390, 60, 56, '<', () => { diffSel = (diffSel + 3) % 4; sfx('blip'); }, false, 26);
     txt(DIFFS[diffSel], VW / 2, 418, 32, DIFF_COL[diffSel], 'center', diffSel === 3 ? '#5a1fb0' : NAVY, diffSel === 3 ? 8 : 6);
-    if (diffSel === 3) txt('Night remix of Glubbb Glubbb (other songs: HARD)', VW / 2, 372, 15, '#c9b2ff', 'center');
+    if (diffSel === 3) txt('Nightmare remix of Glubbb Glubbb (other songs: HARD)', VW / 2, 372, 15, '#e8b0ff', 'center');
     button(VW / 2 + 170, 390, 60, 56, '>', () => { diffSel = (diffSel + 1) % 4; sfx('blip'); }, false, 26);
     button(VW / 2 - 110, 462, 220, 56, 'PLAY', () => confirmKey(), true, 26);
     button(20, 20, 90, 40, 'BACK', backKey, false, 16);
@@ -528,7 +540,7 @@ function drawMenus(now) {
       txt(b ? `${b.score}  ${b.rank}` : '-', 790, 108 + i * 70, 20, '#fff', 'right'); });
     button(VW / 2 - 230, 372, 60, 50, '<', () => { diffSel = (diffSel + 3) % 4; sfx('blip'); }, false, 24);
     txt(DIFFS[diffSel], VW / 2, 397, 28, DIFF_COL[diffSel], 'center', diffSel === 3 ? '#5a1fb0' : NAVY, diffSel === 3 ? 8 : 6);
-    if (diffSel === 3) txt(sel === 0 ? 'Night remix, hardest chart' : 'NIGHT is Glubbb Glubbb only - this song plays HARD', VW / 2, 428, 14, '#c9b2ff', 'center');
+    if (diffSel === 3) txt(sel === 0 ? 'Nightmare remix, hardest chart' : 'NIGHTMARE is Glubbb Glubbb only - this song plays HARD', VW / 2, 428, 14, '#e8b0ff', 'center');
     button(VW / 2 + 170, 372, 60, 50, '>', () => { diffSel = (diffSel + 1) % 4; sfx('blip'); }, false, 24);
     if (SAVE.weekBeaten) button(VW / 2 - 180, 436, 360, 46, 'PLAYING AS: ' + (playAsGlubbb ? 'GLUBBB' : 'BF') + (IS_TOUCH ? '' : ' [TAB]'), toggleChar, playAsGlubbb, 18);
     else txt('Beat Glubbb Week to unlock playing as the Glubbb', VW / 2, 458, 16, '#ccd', 'center');
@@ -645,7 +657,9 @@ function drawPause() {
   ['RESUME', 'RESTART', 'BOTPLAY: ' + (G.bot ? 'ON' : 'OFF'), 'EXIT TO MENU'].forEach((s, i) => button(VW / 2 - 170, 160 + i * 76, 340, 60, s, () => pauseAct(i), sel === i, 24));
 }
 // ---------- boot
-Promise.all([loadArt(p => loaded = p), Promise.race([loadOfficialBF(), new Promise(r => setTimeout(r, 8000))])]).then(() => { artReady = true;
+Promise.all([loadArt(p => loaded = p), Promise.race([loadOfficialBF(), new Promise(r => setTimeout(r, 8000))]), loadOfficialBFIcon().catch(() => {})]).then(() => {
+  if (OFFBF.icon) { ART.icon_bf = OFFBF.iconNorm; ART.icon_bf_lose = OFFBF.iconLose; }
+  artReady = true;
   if (Q.has('song')) { const go2 = () => { auUnlock(); startSong(+Q.get('song') || 0, Q.has('diff') ? +Q.get('diff') : 1, { mode: 'free', asGlubbb: Q.has('glubbb') }); };
     if (Q.has('auto')) go2(); else state = 'boot'; window.__startTest = go2; }
 });

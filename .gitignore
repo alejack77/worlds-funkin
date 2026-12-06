@@ -2,3 +2,4 @@ ref/
 *.log
 .DS_Store
 tools/node_modules
+chat-images/

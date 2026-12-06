@@ -14,7 +14,7 @@ Art can be swapped without code changes — see `art/README.md`.
 
 ## New in build 4
 - **Forest stage** (code-drawn, layered parallax, fireflies, moon, speakers on a log) replaces the city. See `forest.js`.
-- **NIGHT difficulty** (4th, after Hard) for *Glubbb Glubbb* only: a darker minor-key night remix (soft drums, spooky pads, echo) on a deep-blue night forest with the densest chart. Other songs play HARD if NIGHT is picked. There is no separate "(Night)" song entry.
+- **NIGHTMARE difficulty** (4th, after Hard, like FNF) for *Glubbb Glubbb* only: the darker minor-key night remix (soft drums, spooky pads, echo) on a deep-blue night forest, with the hardest chart (dense 16ths, jacks, and chords). Other songs play HARD if NIGHTMARE is picked. There is no separate song entry.
 - **Official Boyfriend**: real BOYFRIEND sprite sheet, animations and health icon.
 
 ## Credits

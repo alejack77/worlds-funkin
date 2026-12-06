@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '6';
+const ART_VER = '7';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt',
@@ -15,16 +15,17 @@ const ART_LIST = {
   plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2'],
 };
+const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v2', icon_glubbb_lose: 'icon_glubbb_lose_v2' };
 function loadOne(name, kind) {
   return new Promise(res => {
-    const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0;
+    const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0; const file = ART_FILE[name] || name;
     const tryNext = () => {
       if (i >= exts.length) return res(null);
-      const ext = exts[i++]; if (loadOne.files && !loadOne.files.includes(name + '.' + ext)) return tryNext();
+      const ext = exts[i++]; if (loadOne.files && !loadOne.files.includes(file + '.' + ext)) return tryNext();
       const im = new Image();
       im.onload = () => { try { res(kind === 'sprite' ? prepSprite(im, true) : kind === 'char' ? prepSprite(im, false) : im); } catch (e) { console.warn('art prep failed', name, e); res(im); } };
       im.onerror = () => tryNext();
-      im.src = 'art/' + name + '.' + ext + '?v=' + ART_VER;
+      im.src = 'art/' + file + '.' + ext + '?v=' + ART_VER;
     };
     tryNext();
   });
@@ -111,6 +112,7 @@ function tinted(key, img, rgba) {
   return (DERIVED[key] = c);
 }
 function iconFor(ch, losing) {
+  if (ch === 'bf' && OFFBF.icon) return { img: losing ? OFFBF.iconLose : OFFBF.iconNorm, fake: false };
   const lk = 'icon_' + ch + (losing ? '_lose' : '');
   if (ART[lk]) return { img: ART[lk], fake: false };
   let base = ART['icon_' + ch];
@@ -156,10 +158,14 @@ async function loadOfficialBF() {
         return { sx: n('x'), sy: n('y'), w, h, dx: -n('frameX') - ox, dy: -n('frameY') - oy }; });
     }
     OFFBF.img = img; const f0 = OFFBF.anims.idle[0]; OFFBF.base = { x: f0.dx + f0.w / 2, y: f0.dy + f0.h, h: f0.h + 28 }; // feet-centre of the idle pose
-    try { // health icon (2 frames: normal / losing), flipped so it faces left like the in-game player icon
-      const ic = await loadImgCORS(OFFICIAL_BASE + 'preload/images/icons/icon-bf.png');
-      for (const [i, key] of [[0, 'icon_bf'], [1, 'icon_bf_lose']]) { const c = document.createElement('canvas'); c.width = c.height = 150; const x = c.getContext('2d'); x.translate(150, 0); x.scale(-1, 1); x.drawImage(ic, i * 150, 0, 150, 150, 0, 0, 150, 150); ART[key] = c; }
-    } catch (e) { console.warn('official icon unavailable', e.message); }
+    loadOfficialBFIcon().catch(e => console.warn('official icon unavailable', e.message));
     OFFBF.ok = true;
   } catch (e) { console.warn('official Boyfriend unavailable, using the built-in drawing:', e.message); }
+}
+// Official FNF health icon (300x150, normal | losing). Kept on OFFBF so loadArt cannot overwrite it with the fallback drawing.
+async function loadOfficialBFIcon() {
+  const ic = await loadImgCORS(OFFICIAL_BASE + 'preload/images/icons/icon-bf.png');
+  const mk = i => { const c = document.createElement('canvas'); c.width = c.height = 150; const x = c.getContext('2d'); x.translate(150, 0); x.scale(-1, 1); x.drawImage(ic, i * 150, 0, 150, 150, 0, 0, 150, 150); return c; };
+  OFFBF.iconNorm = mk(0); OFFBF.iconLose = mk(1); OFFBF.icon = true;
+  ART.icon_bf = OFFBF.iconNorm; ART.icon_bf_lose = OFFBF.iconLose;
 }

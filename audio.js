@@ -141,9 +141,9 @@ const SONGS = [
   { id: 'glubbb-nation', name: 'Glubbb Nation', bpm: 182, key: 48, mode: 'minor', seed: 45, pairs: 10, dens: [3, 4], opp: 'nightmare', bg: 'bg_song4', team: true,
     prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [3, 'maj9'], [10, '9'], [8, 'maj7'], [7, '7#9']], speed: [1.8, 2.3, 2.9], blurb: 'Team up vs NIGHTMARE!' },
 ];
-// NIGHT difficulty of Glubbb Glubbb: moody minor-key remix on the night forest stage, with the densest chart of the week
-const SONG_NIGHT = { id: 'glubbb-glubbb-night', name: 'Glubbb Glubbb (Night)', bpm: 140, key: 53, mode: 'minor', seed: 7, pairs: 10, dens: [4, 4], opp: 'glubbb', stage: 4, night: true,
-  prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [0, 'm11'], [3, 'maj9'], [5, 'm9'], [10, '9']], speed: [2.3, 2.3, 2.3, 2.3], blurb: 'Glubbb Glubbb after dark.' };
+// NIGHTMARE difficulty of Glubbb Glubbb: the same moody minor-key remix and night forest, with a harder chart (dense 16ths, jacks, chords)
+const SONG_NIGHT = { id: 'glubbb-glubbb-night', name: 'Glubbb Glubbb (Nightmare)', bpm: 140, key: 53, mode: 'minor', seed: 7, pairs: 10, dens: [4, 4], opp: 'glubbb', stage: 4, night: true, nightmareChart: true,
+  prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [0, 'm11'], [3, 'maj9'], [5, 'm9'], [10, '9']], speed: [2.65, 2.65, 2.65, 2.65], blurb: 'Glubbb Glubbb after dark.' };
 const MENU_SONG = { id: 'menu', name: 'menu', bpm: 128, key: 55, mode: 'major', seed: 3, pairs: 0, dens: [1, 1], prog: [[0, 'maj9'], [4, 'm7'], [9, 'm9'], [2, '9']], menu: true };
 
 const DRUMS = { // 2-bar breakbeat (32 steps). x = hit, o = soft/ghost
@@ -178,9 +178,9 @@ function buildSong(def) {
     i = Math.max(0, Math.min(scale.length - 1, i + dir * (1 + (R() < 0.35 ? 1 : 0))));
     return Math.max(LO, Math.min(HI, scale[i]));
   }
-  const PROB = def.simple ? [[0.72, 0, 0, 0]] : [[0.85, 0, 0.4, 0], [0.88, 0, 0.6, 0.15], [0.9, 0.3, 0.7, 0.4], [0.95, 0.45, 0.8, 0.55]];
+  const PROB = def.simple ? [[0.72, 0, 0, 0]] : def.nightmareChart ? [[1, 0.78, 0.94, 0.82]] : [[0.85, 0, 0.4, 0], [0.88, 0, 0.6, 0.15], [0.9, 0.3, 0.7, 0.4], [0.95, 0.45, 0.8, 0.55]];
   function rhythm(L, steps, R) { // returns [{s,len,hold}]
-    const P = PROB[def.simple ? 0 : Math.min(4, L) - 1], bar1 = [];
+    const P = PROB[def.simple || def.nightmareChart ? 0 : Math.min(4, L) - 1], bar1 = [];
     for (let s = 0; s < 16; s++) if (R() < P[s % 4]) bar1.push(s);
     if (bar1[0] !== 0) bar1.unshift(0);
     let all = bar1.slice();
@@ -202,7 +202,9 @@ function buildSong(def) {
   function lanesFor(list) { // map pitches -> 4 lanes by rank
     const u = [...new Set(list.map(n => n.p))].sort((a, b) => a - b), nU = u.length;
     for (const n of list) { const r = u.indexOf(n.p); n.lane = nU <= 1 ? 2 : Math.round(r * 3 / (nU - 1)); }
-    for (let i = 1; i < list.length; i++) { const a = list[i - 1], b = list[i]; if ((b.p !== a.p || def.simple) && b.lane === a.lane) b.lane = (b.lane + (b.p > a.p ? 1 : 3)) % 4; }
+    for (let i = 1; i < list.length; i++) { const a = list[i - 1], b = list[i];
+      if (def.nightmareChart && (b.s - a.s) <= 2 && R() < 0.38) continue; // keep a jack (same lane, tight 16ths)
+      if ((b.p !== a.p || def.simple) && b.lane === a.lane) b.lane = (b.lane + (b.p > a.p ? 1 : 3)) % 4; }
   }
   function emitPhrase(list, bar0, side, singer) {
     for (const n of list) {
@@ -210,6 +212,11 @@ function buildSong(def) {
       const holdT = n.hold ? Math.max(sd * 1.5, (n.len - 1) * sd) : 0;
       ev.push({ t, k: 'lead', m: n.p, d: n.hold ? holdT + sd * 0.6 : Math.min(n.len, 2) * sd * 0.8, side, singer });
       notes.push({ t, lane: n.lane, side, singer, hold: holdT, step: n.s, bar: bar0 });
+      // NIGHTMARE: two-note chords on stronger beats (fair: never 3-wide, not on a hold, not every note)
+      if (def.nightmareChart && side === 'p' && !n.hold && (n.s % 4 === 0 || n.s % 4 === 2) && R() < 0.42) {
+        const lane2 = (n.lane + (R() < 0.5 ? 1 : 3)) % 4;
+        notes.push({ t, lane: lane2, side, singer, hold: 0, step: n.s, bar: bar0 });
+      }
     }
   }
   // ---------- structure
