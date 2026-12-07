@@ -131,9 +131,9 @@ function drawGlubbbSheet(C, x, y, flip, pose, live, anim, beatPh, now, charH) {
   if (key === 'idle') fi = Math.floor(beatPh * beat * 24 / 1.5);
   else { const age = Math.max(0, now - anim.t); fi = Math.floor(age * 24 / 2); pop = Math.exp(-age * 12) * Math.cos(age * 30); }
   const f = list[Math.max(0, Math.min(list.length - 1, fi))];
-  const s = 0.49 * (charH / 318), sx = 1 + 0.05 * pop, sy = 1 - 0.035 * pop;
+  const s = (GLS.unit ? 0.455 : 0.49) * (charH / 318), sx = 1 + 0.05 * pop, sy = 1 - 0.035 * pop;
   g.save();
-  g.fillStyle = 'rgba(12, 10, 28, 0.38)'; g.beginPath(); g.ellipse(x, y + 3, 64 * s / 0.49, 11 * s / 0.49, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(12, 10, 28, 0.38)'; g.beginPath(); g.ellipse(x, y + 3, (GLS.unit ? GLS.shw * s : 64 * s / 0.49), (GLS.unit ? GLS.shh * s : 11 * s / 0.49), 0, 0, 7); g.fill();
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.translate(x, y); g.scale((flip ? -1 : 1) * s * sx, s * sy);
   const px = -GLS.ax - f.fx, py = -GLS.ay - f.fy;
