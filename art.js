@@ -5,17 +5,16 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '12';
+const ART_VER = '13';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
-    'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt',
-    'nightmare_idle', 'nightmare_left', 'nightmare_down', 'nightmare_up', 'nightmare_right'],
-  sprite: ['icon_bf', 'icon_bf_lose', 'icon_glubbb', 'icon_glubbb_lose', 'icon_nightmare', 'icon_nightmare_lose',
+    'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt'],
+  sprite: ['icon_bf', 'icon_bf_lose', 'icon_glubbb', 'icon_glubbb_lose',
     'crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party', 'speakers', 'logo'],
   plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2'],
 };
-const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v7', icon_glubbb_lose: 'icon_glubbb_lose_v7' };
+const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v7', icon_glubbb_lose: 'icon_glubbb_lose_v7', cut_after3_2: 'cut_after3_2_v2', cut_end_1: 'cut_end_1_v2' };
 function loadOne(name, kind) {
   return new Promise(res => {
     const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0; const file = ART_FILE[name] || name;
@@ -86,7 +85,7 @@ async function loadArt(onProgress) {
 // All poses of one character share one crop box (union of the drawings), so poses line up exactly like FNF sprite sheets
 // (feet stay in the same place). Then they are shrunk with smooth halving steps to ~2x on-screen size: no jaggies.
 function normalizeChars() {
-  for (const ch of ['bf', 'glubbb', 'nightmare']) {
+  for (const ch of ['bf', 'glubbb']) {
     const names = ART_LIST.char.filter(n => n.startsWith(ch + '_') && ART[n]); if (!names.length) continue;
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
     for (const n of names) { const c = ART[n], d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
@@ -141,6 +140,8 @@ const OFFBF = { ok: false, img: null, anims: {}, base: null };
 const BF_ANIMS = {
   idle: ['BF idle dance', -5, 0], left: ['BF NOTE LEFT', 12, -6], down: ['BF NOTE DOWN', -10, -50], up: ['BF NOTE UP', -29, 27], right: ['BF NOTE RIGHT', -38, -7],
   leftmiss: ['BF NOTE LEFT MISS', 12, 24], downmiss: ['BF NOTE DOWN MISS', -11, -19], upmiss: ['BF NOTE UP MISS', -29, 27], rightmiss: ['BF NOTE RIGHT MISS', -30, 21], hey: ['BF HEY!!', 7, 4],
+  // game over (base game offsets firstDeath 37,11 / deathLoop 37,5 / deathConfirm 37,69); optional: the game falls back to the old screen
+  dies: ['BF dies', 37, 11, true], deadLoop: ['BF Dead Loop', 37, 5, true], deadConfirm: ['BF Dead confirm', 37, 69, true],
 };
 function loadImgCORS(url) { return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + url)); i.src = url; }); }
 async function loadOfficialBF() {
@@ -151,8 +152,8 @@ async function loadOfficialBF() {
     ]);
     const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), by = {};
     for (const st of doc.querySelectorAll('SubTexture')) { const nm = st.getAttribute('name'), base = nm.replace(/\d+$/, ''); (by[base] = by[base] || []).push({ nm, el: st }); }
-    for (const [key, [prefix, ox, oy]] of Object.entries(BF_ANIMS)) {
-      const list = (by[prefix] || []).sort((a, b) => a.nm.localeCompare(b.nm)); if (!list.length) throw new Error('missing ' + prefix);
+    for (const [key, [prefix, ox, oy, optional]] of Object.entries(BF_ANIMS)) {
+      const list = (by[prefix] || []).sort((a, b) => a.nm.localeCompare(b.nm)); if (!list.length) { if (optional) continue; throw new Error('missing ' + prefix); }
       OFFBF.anims[key] = list.map(({ el }) => { const n = a => +(el.getAttribute(a) || 0), w = n('width'), h = n('height');
         // flixel: trimmed picture is drawn at (-frameX, -frameY) inside the frame box; the animation offset then shifts the whole box
         return { sx: n('x'), sy: n('y'), w, h, dx: -n('frameX') - ox, dy: -n('frameY') - oy }; });
@@ -191,4 +192,44 @@ async function loadGlubbbSheet() {
     if (!GLS.anims.idle) throw new Error('no idle');
     GLS.img = img; GLS.ok = true;
   } catch (e) { console.warn('Glubbb sheet unavailable, using the drawing:', e.message); }
+}
+
+// ===================== official note arrows (NOTE_assets, Funkin' Crew) — loaded at runtime, never re-hosted =====================
+// If loading fails the game keeps its own code-drawn arrows (arrowCanvas in game.js).
+const OFFNOTE = { ok: false, img: null, note: [], strum: [], press: [], confirm: [], piece: [], end: [] };
+async function loadOfficialNotes() {
+  try {
+    const [xmlText, img] = await Promise.all([
+      fetch(OFFICIAL_BASE + 'preload/images/NOTE_assets.xml').then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
+      loadImgCORS(OFFICIAL_BASE + 'preload/images/NOTE_assets.png'),
+    ]);
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), by = {};
+    for (const st of doc.querySelectorAll('SubTexture')) { const nm = st.getAttribute('name'), base = nm.replace(/\d{4}$/, '');
+      const n = a => +(st.getAttribute(a) || 0), w = n('width'), h = n('height');
+      (by[base] = by[base] || []).push({ nm, sx: n('x'), sy: n('y'), w, h, fx: n('frameX'), fy: n('frameY'), fw: n('frameWidth') || w, fh: n('frameHeight') || h }); }
+    for (const k in by) by[k].sort((a, b) => a.nm.localeCompare(b.nm));
+    const one = k => { const l = by[k]; if (!l || !l.length) throw new Error('missing ' + k); return l; };
+    const col = ['purple', 'blue', 'green', 'red'], dir = ['left', 'down', 'up', 'right'], stat = [1, 2, 4, 3]; // static 1 L, 2 D, 3 R, 4 U
+    for (let l = 0; l < 4; l++) {
+      OFFNOTE.note[l] = one(col[l] + ' instance 1')[0];
+      OFFNOTE.strum[l] = one('arrow static instance ' + stat[l])[0];
+      OFFNOTE.press[l] = one(dir[l] + ' press instance 1');
+      OFFNOTE.confirm[l] = one(dir[l] + ' confirm instance 1');
+      OFFNOTE.piece[l] = one(col[l] + ' hold piece instance 1')[0];
+      OFFNOTE.end[l] = one(l === 0 ? 'pruple end hold instance 1' : col[l] + ' hold end instance 1')[0];
+    }
+    OFFNOTE.img = img; OFFNOTE.ok = true;
+  } catch (e) { console.warn('official arrows unavailable, using the built-in arrows:', e.message); }
+}
+// official game-over sounds (mp3 plays everywhere, iPad too); decoded on first use
+const GO_SND = { raw: {}, buf: {} };
+function loadGameOverSounds() {
+  const L = { loss: 'shared/sounds/gameplay/gameover/fnf_loss_sfx.mp3', music: 'shared/music/gameplay/gameover/gameOver.mp3', end: 'shared/music/gameplay/gameover/gameOverEnd.mp3' };
+  for (const k in L) fetch(OFFICIAL_BASE + L[k]).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) GO_SND.raw[k] = b; }).catch(() => {});
+}
+async function goSound(k) {
+  if (GO_SND.buf[k]) return GO_SND.buf[k];
+  const raw = GO_SND.raw[k]; if (!raw || !AU.ac) return null;
+  try { GO_SND.buf[k] = await AU.ac.decodeAudioData(raw.slice(0)); } catch (e) { return null; }
+  return GO_SND.buf[k];
 }

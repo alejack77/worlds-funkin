@@ -133,13 +133,13 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 // ---------------------------------------------------------------- the four songs of Glubbb Week
 const SONGS = [
   { id: 'glubbb-glubbb', name: 'Glubbb Glubbb', bpm: 104, key: 53, mode: 'major', seed: 7, pairs: 6, dens: [1, 1], simple: true, opp: 'glubbb', bg: 'bg_song1',
-    prog: [[0, 'maj9'], [9, 'm9'], [2, 'm9'], [7, 'sus9'], [0, 'maj9'], [9, 'm9'], [5, 'maj7'], [7, '9']], speed: [1.25, 1.55, 1.9], blurb: 'Meet the Glubbb. The easy one!' },
+    prog: [[0, 'maj9'], [9, 'm9'], [2, 'm9'], [7, 'sus9'], [0, 'maj9'], [9, 'm9'], [5, 'maj7'], [7, '9']], speed: [1.25, 1.55, 1.9, 2.2, 2.6], blurb: 'Meet the Glubbb. The easy one!' },
   { id: 'nose-to-nose', name: 'Nose to Nose', bpm: 156, key: 55, mode: 'dorian', seed: 21, pairs: 8, dens: [2, 3], opp: 'glubbb', bg: 'bg_song2',
-    prog: [[0, 'm9'], [5, '9'], [0, 'm9'], [5, '9'], [8, 'maj9'], [7, '7#9'], [3, 'maj7'], [7, '7#9']], speed: [1.6, 2.0, 2.5], blurb: 'Getting to know each other.' },
+    prog: [[0, 'm9'], [5, '9'], [0, 'm9'], [5, '9'], [8, 'maj9'], [7, '7#9'], [3, 'maj7'], [7, '7#9']], speed: [1.6, 2.0, 2.5, 2.8, 3.1], blurb: 'Getting to know each other.' },
   { id: 'almond-water', name: 'Almond Water', bpm: 170, key: 57, mode: 'dorian', seed: 33, pairs: 9, dens: [2, 4], opp: 'glubbb', bg: 'bg_song3',
-    prog: [[0, 'm9'], [5, '9'], [8, 'maj9'], [7, '7#9'], [0, 'm11'], [5, '9'], [3, 'maj9'], [7, '7#9']], speed: [1.7, 2.2, 2.7], blurb: 'Best friends... almost.' },
-  { id: 'glubbb-nation', name: 'Glubbb Nation', bpm: 182, key: 48, mode: 'minor', seed: 45, pairs: 10, dens: [3, 4], opp: 'nightmare', bg: 'bg_song4', team: true,
-    prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [3, 'maj9'], [10, '9'], [8, 'maj7'], [7, '7#9']], speed: [1.8, 2.3, 2.9], blurb: 'Team up vs NIGHTMARE!' },
+    prog: [[0, 'm9'], [5, '9'], [8, 'maj9'], [7, '7#9'], [0, 'm11'], [5, '9'], [3, 'maj9'], [7, '7#9']], speed: [1.7, 2.2, 2.7, 3.0, 3.3], blurb: 'Best friends... almost.' },
+  { id: 'glubbb-nation', name: 'Glubbb Nation', bpm: 182, key: 48, mode: 'minor', seed: 45, pairs: 10, dens: [3, 4], opp: 'glubbb', bg: 'bg_song4',
+    prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [3, 'maj9'], [10, '9'], [8, 'maj7'], [7, '7#9']], speed: [1.8, 2.3, 2.9, 3.2, 3.5], blurb: 'The big finale: Glubbb vs BF!' },
 ];
 // NIGHTMARE difficulty of Glubbb Glubbb: the same moody minor-key remix and night forest, with a harder chart (dense 16ths, jacks, chords)
 const SONG_NIGHT = { id: 'glubbb-glubbb-night', name: 'Glubbb Glubbb (Nightmare)', bpm: 140, key: 53, mode: 'minor', seed: 7, pairs: 10, dens: [4, 4], opp: 'glubbb', stage: 4, night: true, nightmareChart: true,
@@ -276,6 +276,50 @@ function buildSong(def) {
   ev.sort((a, b) => a.t - b.t); notes.sort((a, b) => a.t - b.t);
   return { def, sd, beat: sd * 4, bar: sd * 16, ev, notes, sections, bars: total, endT: total * 16 * sd + 0.3 };
 }
+
+// ---------- ERECT (3) and NIGHTMARE (4) charts: built from the song's own Hard notes, same music and timing.
+// Adds notes in the gaps on the 16th grid, two-note chords on strong beats and jacks (same lane twice in a row).
+// Fair: never more than 2 notes at once on one side, no 32nds, nothing inside a hold on the same lane, chords never on holds.
+function enhanceChart(S, def, level) {
+  const sd = S.sd, R = rng((def.seed * 31 + (level === 4 ? 977 : 613)) >>> 0);
+  const P = level === 4
+    ? { gap4: 0.5, gap4dbl: 0.3, gap3: 0.45, gap2: 0.42, chord: 0.34, jack: 0.4 }
+    : { gap4: 0.3, gap4dbl: 0, gap3: 0.2, gap2: 0.12, chord: 0.16, jack: 0.12 };
+  const base = S.notes.map(n => Object.assign({}, n, { abs: Math.round(n.t / sd), holdS: Math.round((n.hold || 0) / sd) }));
+  const out = base.slice();
+  for (const side of ['o', 'p']) {
+    const list = base.filter(n => n.side === side).sort((a, b) => a.abs - b.abs);
+    const times = [...new Set(list.map(n => n.abs))];
+    const at = t => list.filter(n => n.abs === t);
+    const held = (lane, t) => list.some(n => n.lane === lane && n.holdS > 0 && n.abs < t && t <= n.abs + n.holdS);
+    const add = (t, lane, from) => { if (held(lane, t)) return false; if (out.some(n => n.side === side && n.abs === t && n.lane === lane)) return false;
+      out.push({ t: t * sd, lane, side, singer: from.singer === 'partner' || from.singer === 'both' ? 'player' : from.singer, hold: 0, step: from.step, bar: from.bar, abs: t, holdS: 0, extra: true }); return true; };
+    for (let i = 0; i + 1 < times.length; i++) {
+      const a = times[i], b = times[i + 1], gap = b - a, prev = at(a), next = at(b);
+      if (prev.length !== 1) continue;
+      const pn = prev[0];
+      if (gap === 4) {
+        const dbl = R() < P.gap4dbl;
+        if (dbl) { add(a + 1, pn.lane, pn); add(a + 3, next[0].lane, next[0]); }
+        else if (R() < P.gap4) add(a + 2, (pn.lane + (R() < 0.5 ? 1 : 3)) % 4, pn);
+      } else if (gap === 3) { if (R() < P.gap3) add(a + (R() < 0.5 ? 1 : 2), (pn.lane + (R() < 0.5 ? 1 : 3)) % 4, pn); }
+      else if (gap === 2) {
+        if (R() < P.jack) add(a + 1, pn.lane, pn);            // jack: same lane as the note before
+        else if (R() < P.gap2) add(a + 1, (pn.lane + (R() < 0.5 ? 1 : 3)) % 4, pn);
+      }
+    }
+    // chords
+    for (const t of times) {
+      const ns = at(t); if (ns.length !== 1) continue; const n = ns[0];
+      if (n.holdS > 0 || !(t % 4 === 0 || t % 4 === 2)) continue;
+      if (out.filter(x => x.side === side && x.abs === t).length !== 1) continue;
+      if (R() < P.chord) { const l2 = (n.lane + (R() < 0.5 ? 1 : 3)) % 4; if (!held(l2, t)) out.push(Object.assign({}, n, { lane: l2, extra: true })); }
+    }
+  }
+  out.sort((a, b) => a.t - b.t || a.lane - b.lane);
+  return out;
+}
+
 function voice(root, ints) { // close voicing in the mid register, without the root
   const out = []; for (const i of ints.slice(1)) { let m = root + i; while (m < 58) m += 12; while (m > 76) m -= 12; out.push(m); }
   return out.sort((a, b) => a - b);
