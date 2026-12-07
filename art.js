@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '11';
+const ART_VER = '12';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt',
@@ -15,7 +15,7 @@ const ART_LIST = {
   plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2'],
 };
-const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v6', icon_glubbb_lose: 'icon_glubbb_lose_v6' };
+const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v7', icon_glubbb_lose: 'icon_glubbb_lose_v7' };
 function loadOne(name, kind) {
   return new Promise(res => {
     const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0; const file = ART_FILE[name] || name;
