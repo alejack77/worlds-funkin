@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '7';
+const ART_VER = '8';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt',
@@ -15,7 +15,7 @@ const ART_LIST = {
   plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2'],
 };
-const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v2', icon_glubbb_lose: 'icon_glubbb_lose_v2' };
+const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v3', icon_glubbb_lose: 'icon_glubbb_lose_v3' };
 function loadOne(name, kind) {
   return new Promise(res => {
     const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0; const file = ART_FILE[name] || name;
@@ -168,4 +168,27 @@ async function loadOfficialBFIcon() {
   const mk = i => { const c = document.createElement('canvas'); c.width = c.height = 150; const x = c.getContext('2d'); x.translate(150, 0); x.scale(-1, 1); x.drawImage(ic, i * 150, 0, 150, 150, 0, 0, 150, 150); return c; };
   OFFBF.iconNorm = mk(0); OFFBF.iconLose = mk(1); OFFBF.icon = true;
   ART.icon_bf = OFFBF.iconNorm; ART.icon_bf_lose = OFFBF.iconLose;
+}
+
+// ===================== Glubbb v3: code-drawn FNF-style sprite sheet (tools/glubbb_v3, no AI) =====================
+const GLS = { ok: false, img: null, anims: {}, ax: 320, ay: 680 };
+async function loadGlubbbSheet() {
+  try {
+    const [xmlText, img] = await Promise.all([
+      fetch('art/glubbb_sheet_v3.xml?v=' + ART_VER).then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
+      new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet png')); i.src = 'art/glubbb_sheet_v3.png?v=' + ART_VER; }),
+    ]);
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), atlas = doc.querySelector('TextureAtlas');
+    GLS.ax = +(atlas.getAttribute('anchorX') || 320); GLS.ay = +(atlas.getAttribute('anchorY') || 680);
+    const keyOf = { 'Glubbb idle': 'idle', 'Glubbb LEFT': 'left', 'Glubbb DOWN': 'down', 'Glubbb UP': 'up', 'Glubbb RIGHT': 'right',
+      'Glubbb LEFT MISS': 'leftmiss', 'Glubbb DOWN MISS': 'downmiss', 'Glubbb UP MISS': 'upmiss', 'Glubbb RIGHT MISS': 'rightmiss', 'Glubbb HEY': 'hey' };
+    for (const st of doc.querySelectorAll('SubTexture')) {
+      const nm = st.getAttribute('name'), key = keyOf[nm.replace(/\d+$/, '')]; if (!key) continue;
+      const n = a => +(st.getAttribute(a) || 0);
+      (GLS.anims[key] = GLS.anims[key] || []).push({ nm, sx: n('x'), sy: n('y'), w: n('width'), h: n('height'), fx: n('frameX'), fy: n('frameY') });
+    }
+    for (const k in GLS.anims) GLS.anims[k].sort((a, b) => a.nm.localeCompare(b.nm));
+    if (!GLS.anims.idle) throw new Error('no idle');
+    GLS.img = img; GLS.ok = true;
+  } catch (e) { console.warn('Glubbb sheet unavailable, using the drawing:', e.message); }
 }

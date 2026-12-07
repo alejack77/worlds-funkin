@@ -56,6 +56,7 @@ function drawChar(ch, x, y, face, anim, beatPh, now, hOverride) {
   const flip = (C.faces === 'right' && face === 'left') || (C.faces === 'left' && face === 'right');
   if (flip && (pose === 'left' || pose === 'right')) pose = pose === 'left' ? 'right' : 'left'; // mirrored: swap sides
   if (ch === 'bf' && OFFBF.ok) return drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now);
+  if (ch === 'glubbb' && GLS.ok) return drawGlubbbSheet(C, x, y, flip, pose, live, anim, beatPh, now, charH);
   const pi = poseImg(ch, pose); if (!pi.img) return;
   const idle = ART[ch + '_idle'] || pi.img; const s = charH / idle.height;
   let sx = 1, sy = 1, rot = 0, dx = 0, dy = 0;
@@ -119,6 +120,27 @@ function drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now) {
   const tint = (col, a, k) => { let c = MISSFX[k]; if (!c) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
   if (live && pose === 'miss') { const age = now - anim.t, fl = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35); if (fl > 0.02) tint('rgba(128,40,210,1)', 0.62 * fl, 'offmiss'); }
   if (G && G.night) tint('rgba(40,55,140,1)', 0.12, 'offnight'); // light cool wash, still opaque
+  g.restore();
+}
+// Glubbb v3 sprite sheet: frames at 24fps like the base game, idle restarts on every beat, sing frames hit then hold
+function drawGlubbbSheet(C, x, y, flip, pose, live, anim, beatPh, now, charH) {
+  let key = 'idle';
+  if (live) key = pose === 'taunt' ? 'hey' : pose === 'miss' ? ((flip ? ({ left: 'right', right: 'left' }[anim.dir] || anim.dir) : anim.dir) || 'left') + 'miss' : pose;
+  const list = GLS.anims[key] || GLS.anims.idle; let fi = 0, pop = 0;
+  const beat = G && G.S ? G.S.beat : 0.47;
+  if (key === 'idle') fi = Math.floor(beatPh * beat * 24 / 1.5);
+  else { const age = Math.max(0, now - anim.t); fi = Math.floor(age * 24 / 2); pop = Math.exp(-age * 12) * Math.cos(age * 30); }
+  const f = list[Math.max(0, Math.min(list.length - 1, fi))];
+  const s = 0.49 * (charH / 318), sx = 1 + 0.05 * pop, sy = 1 - 0.035 * pop;
+  g.save();
+  g.fillStyle = 'rgba(12, 10, 28, 0.38)'; g.beginPath(); g.ellipse(x, y + 3, 64 * s / 0.49, 11 * s / 0.49, 0, 0, 7); g.fill();
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.translate(x, y); g.scale((flip ? -1 : 1) * s * sx, s * sy);
+  const px = -GLS.ax - f.fx, py = -GLS.ay - f.fy;
+  g.drawImage(GLS.img, f.sx, f.sy, f.w, f.h, px, py, f.w, f.h);
+  const tint = (col, a, k) => { let c = MISSFX[k]; if (!c || c.width !== f.w) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(GLS.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
+  if (live && pose === 'miss') { const age = now - anim.t, fl = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35); if (fl > 0.02) tint('rgba(128,40,210,1)', 0.5 * fl, 'glmiss'); }
+  if (G && G.night) tint('rgba(40,55,140,1)', 0.12, 'glnight');
   g.restore();
 }
 function drawIcon(ch, x, y, size, losing, flip) {
@@ -657,7 +679,7 @@ function drawPause() {
   ['RESUME', 'RESTART', 'BOTPLAY: ' + (G.bot ? 'ON' : 'OFF'), 'EXIT TO MENU'].forEach((s, i) => button(VW / 2 - 170, 160 + i * 76, 340, 60, s, () => pauseAct(i), sel === i, 24));
 }
 // ---------- boot
-Promise.all([loadArt(p => loaded = p), Promise.race([loadOfficialBF(), new Promise(r => setTimeout(r, 8000))]), loadOfficialBFIcon().catch(() => {})]).then(() => {
+Promise.all([loadArt(p => loaded = p), Promise.race([loadOfficialBF(), new Promise(r => setTimeout(r, 8000))]), loadOfficialBFIcon().catch(() => {}), loadGlubbbSheet()]).then(() => {
   if (OFFBF.icon) { ART.icon_bf = OFFBF.iconNorm; ART.icon_bf_lose = OFFBF.iconLose; }
   artReady = true;
   if (Q.has('song')) { const go2 = () => { auUnlock(); startSong(+Q.get('song') || 0, Q.has('diff') ? +Q.get('diff') : 1, { mode: 'free', asGlubbb: Q.has('glubbb') }); };
