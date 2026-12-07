@@ -4,11 +4,11 @@ immediately and reloads open tabs, so nobody keeps playing an old build."""
 import os, re, sys, json
 root = os.path.join(os.path.dirname(__file__), '..'); os.chdir(root)
 v = sys.argv[1] if len(sys.argv) > 1 else '1'
-files = sorted(f for f in os.listdir('art') if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')) and not f.startswith('glubbb_sheet_v3'))
+files = sorted(f for f in os.listdir('art') if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')) and not f.startswith(('glubbb_sheet_v3', 'glubbb_sheet_v4')))
 json.dump(files, open('art/manifest.json', 'w'), indent=0)
 h = open('index.html').read(); h = re.sub(r'(audio|art|forest|game)\.js\?v=\w+', lambda m: f'{m.group(1)}.js?v={v}', h); open('index.html', 'w').write(h)
 a = open('art.js').read(); a = re.sub(r"const ART_VER = '\w+';", f"const ART_VER = '{v}';", a); open('art.js', 'w').write(a)
-lst = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', f'audio.js?v={v}', f'art.js?v={v}', f'forest.js?v={v}', f'game.js?v={v}', 'art/manifest.json'] + [f'art/{f}?v={v}' for f in files] + [f'art/{f}?v={v}' for f in sorted(os.listdir('art')) if f.endswith('.xml') and not f.startswith('glubbb_sheet_v3')]
+lst = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', f'audio.js?v={v}', f'art.js?v={v}', f'forest.js?v={v}', f'game.js?v={v}', 'art/manifest.json'] + [f'art/{f}?v={v}' for f in files] + [f'art/{f}?v={v}' for f in sorted(os.listdir('art')) if f.endswith('.xml') and not f.startswith(('glubbb_sheet_v3', 'glubbb_sheet_v4'))]
 open('sw.js', 'w').write(f"""// WORLDS FUNKIN' service worker, build {v}. Network-first (always revalidates) with an offline fallback cache.
 const BUILD = '{v}', CACHE = 'wf-' + BUILD, FILES = {json.dumps(lst)};
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {{ cache: 'reload' }})).catch(() => {{}})))).then(() => self.skipWaiting())); }});

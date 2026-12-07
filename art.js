@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '9';
+const ART_VER = '10';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt',
@@ -15,7 +15,7 @@ const ART_LIST = {
   plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2'],
 };
-const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v4', icon_glubbb_lose: 'icon_glubbb_lose_v4' };
+const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v5', icon_glubbb_lose: 'icon_glubbb_lose_v5' };
 function loadOne(name, kind) {
   return new Promise(res => {
     const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0; const file = ART_FILE[name] || name;
@@ -170,13 +170,13 @@ async function loadOfficialBFIcon() {
   ART.icon_bf = OFFBF.iconNorm; ART.icon_bf_lose = OFFBF.iconLose;
 }
 
-// ===================== Glubbb v4: code-drawn jelly-slime sprite sheet (tools/glubbb_v4, no AI) =====================
+// ===================== Glubbb v5: Alejandro's colored sketch sheet (tools/glubbb_v5, transforms only, no AI) =====================
 const GLS = { ok: false, img: null, anims: {}, ax: 320, ay: 680 };
 async function loadGlubbbSheet() {
   try {
     const [xmlText, img] = await Promise.all([
-      fetch('art/glubbb_sheet_v4.xml?v=' + ART_VER).then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
-      new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet png')); i.src = 'art/glubbb_sheet_v4.webp?v=' + ART_VER; }),
+      fetch('art/glubbb_sheet_v5.xml?v=' + ART_VER).then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
+      new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet png')); i.src = 'art/glubbb_sheet_v5.png?v=' + ART_VER; }),
     ]);
     const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), atlas = doc.querySelector('TextureAtlas');
     GLS.ax = +(atlas.getAttribute('anchorX') || 320); GLS.ay = +(atlas.getAttribute('anchorY') || 680); GLS.shw = +(atlas.getAttribute('shadowW') || 64); GLS.shh = +(atlas.getAttribute('shadowH') || 11); GLS.unit = +(atlas.getAttribute('unitScale') || 0) ? 1 : 0;
