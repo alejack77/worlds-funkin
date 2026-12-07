@@ -41,7 +41,7 @@
       "zIndex": 200,
       "position": [
         200,
-        840
+        882
       ],
       "cameraOffsets": [
         150,
@@ -49,10 +49,10 @@
       ]
     },
     "gf": {
-      "zIndex": 250,
+      "zIndex": 100,
       "position": [
-        700,
-        884
+        600,
+        800
       ],
       "cameraOffsets": [
         0,

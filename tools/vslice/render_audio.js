@@ -4,7 +4,8 @@
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const { chromium } = require(require.resolve('playwright-core', { paths: ['/workspace/worlds-funkin-test'] }));
 const ROOT = path.resolve(__dirname, '../..');
-const OUT = process.argv[2] || path.join(ROOT, 'vslice-mod/glubbb-week/songs');
+const OUT = (process.argv[2] && !/^\d$/.test(process.argv[2])) ? process.argv[2] : path.join(ROOT, 'vslice-mod/glubbb-week/songs');
+const ONLY = process.argv.find(a => /^\d$/.test(a));
 const TMP = '/workspace/worlds-funkin-test/tmp/vslice-wav'; fs.mkdirSync(TMP, { recursive: true });
 const PAGE_JS = `
 window.renderStem = async function (which, stem) {
@@ -36,8 +37,8 @@ function wav(pcm, sr = 44100) {
   h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40); return Buffer.concat([h, pcm]);
 }
 const JOBS = [ // [song index or 'night', song id, opponent voice id, file suffix]
-  [0, 'glubbb-glubbb', 'glubbb', ''], ['night', 'glubbb-glubbb', 'glubbb', '-night'],
-  [1, 'nose-to-nose', 'glubbb', ''], [2, 'almond-water', 'glubbb', ''], [3, 'glubbb-nation', 'nightmare', ''],
+  [0, 'glubbb-glubbb', 'glubbb', ''],
+  [1, 'nose-to-nose', 'glubbb', ''], [2, 'almond-water', 'glubbb', ''], [3, 'glubbb-nation', 'glubbb', ''],
 ];
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required', '--no-sandbox'] });
@@ -46,6 +47,7 @@ const JOBS = [ // [song index or 'night', song id, opponent voice id, file suffi
   await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'audio.js'), 'utf8') + '\n' + PAGE_JS });
   const info = {};
   for (const [which, id, opp, suf] of JOBS) {
+    if (ONLY !== undefined && String(which) !== ONLY) continue;
     fs.mkdirSync(path.join(OUT, id), { recursive: true });
     for (const [stem, name] of [['inst', 'Inst'], ['p', 'Voices-bf'], ['o', 'Voices-' + opp]]) {
       const r = await page.evaluate(([w, s]) => window.renderStem(w, s), [which, stem]);

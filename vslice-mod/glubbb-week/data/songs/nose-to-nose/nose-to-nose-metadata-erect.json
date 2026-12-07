@@ -1,18 +1,18 @@
 {
   "version": "2.2.4",
-  "songName": "Glubbb Glubbb (Nightmare)",
+  "songName": "Nose to Nose Erect",
   "artist": "Alejandro Jack & Poio (WORLDS)",
   "charter": "WORLDS FUNKIN'",
   "offsets": {},
   "playData": {
     "difficulties": [
+      "erect",
       "nightmare"
     ],
     "characters": {
       "player": "bf",
       "girlfriend": "gf",
       "opponent": "glubbb",
-      "instrumental": "night",
       "opponentVocals": [
         "glubbb"
       ],
@@ -20,10 +20,11 @@
         "bf"
       ]
     },
-    "stage": "worlds-forest-night",
+    "stage": "worlds-forest-sunset",
     "noteStyle": "funkin",
     "ratings": {
-      "nightmare": 9
+      "erect": 7,
+      "nightmare": 8
     },
     "album": "volume1",
     "previewStart": 0,
@@ -34,7 +35,7 @@
     {
       "t": 0,
       "b": 0,
-      "bpm": 140,
+      "bpm": 156,
       "bt": [
         4,
         4,

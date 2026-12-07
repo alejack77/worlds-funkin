@@ -5,6 +5,9 @@
   "charter": "WORLDS FUNKIN'",
   "offsets": {},
   "playData": {
+    "songVariations": [
+      "erect"
+    ],
     "difficulties": [
       "easy",
       "normal",

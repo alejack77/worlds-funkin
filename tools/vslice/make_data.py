@@ -9,7 +9,7 @@ def w(rel, obj):
 
 w('_polymod_meta.json', {
     'title': "WORLDS FUNKIN': Glubbb Week",
-    'description': "Glubbb from WORLDS (by Alejandro Jack & Poio) vs Boyfriend in the forest. 4 songs: Glubbb Glubbb, Nose to Nose, Almond Water, Glubbb Nation, plus a NIGHTMARE remix of Glubbb Glubbb.",
+    'description': "Glubbb from WORLDS (by Alejandro Jack & Poio) vs Boyfriend in the forest. 4 songs: Glubbb Glubbb, Nose to Nose, Almond Water, Glubbb Nation, and every song has an Erect variation with Erect and NIGHTMARE difficulties.",
     'contributors': [{'name': 'Alejandro Jack', 'role': 'Glubbb design and drawings'}, {'name': 'Poio', 'role': 'WORLDS co-creator'}],
     'homepage': 'https://github.com/alejack77/worlds-funkin',
     'api_version': '0.8.0', 'mod_version': '1.0.0', 'license': 'All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game\'s',
@@ -26,30 +26,17 @@ w('data/characters/glubbb.json', {
     'singTime': 6.0, 'offsets': [33, 32], 'cameraOffsets': [40, -20],
     'healthIcon': {'id': 'glubbb', 'isPixel': False}, 'animations': G_ANIMS,
 })
-# Glubbb Nation: Glubbb stands with BF (girlfriend slot), facing NIGHTMARE
-w('data/characters/glubbb-gf.json', {
-    'version': '1.0.0', 'name': 'Glubbb (team)', 'renderType': 'sparrow', 'assetPath': 'characters/glubbb', 'flipX': True,
-    'offsets': [-33, 32], 'danceEvery': 1, 'healthIcon': {'id': 'glubbb', 'isPixel': False}, 'animations': G_ANIMS,
-})
-w('data/characters/nightmare.json', {
-    'version': '1.0.0', 'name': 'NIGHTMARE', 'renderType': 'sparrow', 'assetPath': 'characters/nightmare',
-    'singTime': 6.0, 'offsets': [0, 30], 'cameraOffsets': [60, 0],
-    'healthIcon': {'id': 'nightmare', 'isPixel': False},
-    'animations': sing('NIGHTMARE', [('idle', 'NIGHTMARE idle'), ('singLEFT', 'NIGHTMARE LEFT'), ('singDOWN', 'NIGHTMARE DOWN'), ('singUP', 'NIGHTMARE UP'), ('singRIGHT', 'NIGHTMARE RIGHT')]),
-})
-
 # Stages: one painted forest image (3x the website's 960x600 logical frame) at scale 0.6 -> 1.8 world px per website px.
 # Website feet: opponent (230..300, 480), BF (740, 482), speakers/GF spot (485, 425) -> world below.
-for name, title in [('dusk', 'Forest (dusk)'), ('sunset', 'Forest (sunset)'), ('misty', 'Forest (misty)'), ('eerie', 'Forest (eerie)'), ('night', 'Forest (night)')]:
-    eerie = name == 'eerie'
+for name, title in [('dusk', 'Forest (dusk)'), ('sunset', 'Forest (sunset)'), ('misty', 'Forest (misty)'), ('eerie', 'Forest (eerie)')]:
     w(f'data/stages/worlds-forest-{name}.json', {
         'version': '1.0.0', 'name': f'WORLDS {title}', 'cameraZoom': 1.2,
         'props': [{'name': 'forest', 'assetPath': f'stages/worlds/forest-{name}', 'position': [-342, 17], 'scale': [0.6, 0.6],
                    'scroll': [1, 1], 'zIndex': 10, 'danceEvery': 0, 'isPixel': False, 'animType': 'sparrow', 'animations': []}],
         'characters': {
             'bf': {'zIndex': 300, 'position': [990, 885], 'cameraOffsets': [-150, -100]},
-            'dad': {'zIndex': 200, 'position': [200, 840 if eerie else 882], 'cameraOffsets': [150, -100]},
-            'gf': {'zIndex': 250 if eerie else 100, 'position': [700, 884] if eerie else [600, 800], 'cameraOffsets': [0, 0]},
+            'dad': {'zIndex': 200, 'position': [200, 882], 'cameraOffsets': [150, -100]},
+            'gf': {'zIndex': 100, 'position': [600, 800], 'cameraOffsets': [0, 0]},
         },
     })
 

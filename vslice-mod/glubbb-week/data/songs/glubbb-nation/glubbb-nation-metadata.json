@@ -5,6 +5,9 @@
   "charter": "WORLDS FUNKIN'",
   "offsets": {},
   "playData": {
+    "songVariations": [
+      "erect"
+    ],
     "difficulties": [
       "easy",
       "normal",
@@ -12,10 +15,10 @@
     ],
     "characters": {
       "player": "bf",
-      "girlfriend": "glubbb-gf",
-      "opponent": "nightmare",
+      "girlfriend": "gf",
+      "opponent": "glubbb",
       "opponentVocals": [
-        "nightmare"
+        "glubbb"
       ],
       "playerVocals": [
         "bf"
