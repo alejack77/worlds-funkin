@@ -1,0 +1,18 @@
+{
+  "title": "WORLDS FUNKIN': Glubbb Week",
+  "description": "Glubbb from WORLDS (by Alejandro Jack & Poio) vs Boyfriend in the forest. 4 songs: Glubbb Glubbb, Nose to Nose, Almond Water, Glubbb Nation, plus a NIGHTMARE remix of Glubbb Glubbb.",
+  "contributors": [
+    {
+      "name": "Alejandro Jack",
+      "role": "Glubbb design and drawings"
+    },
+    {
+      "name": "Poio",
+      "role": "WORLDS co-creator"
+    }
+  ],
+  "homepage": "https://github.com/alejack77/worlds-funkin",
+  "api_version": "0.8.0",
+  "mod_version": "1.0.0",
+  "license": "All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game's"
+}

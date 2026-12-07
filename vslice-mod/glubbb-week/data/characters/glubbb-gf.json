@@ -1,0 +1,73 @@
+{
+  "version": "1.0.0",
+  "name": "Glubbb (team)",
+  "renderType": "sparrow",
+  "assetPath": "characters/glubbb",
+  "flipX": true,
+  "offsets": [
+    -33,
+    32
+  ],
+  "danceEvery": 1,
+  "healthIcon": {
+    "id": "glubbb",
+    "isPixel": false
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "Glubbb idle",
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "Glubbb LEFT0",
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "Glubbb DOWN0",
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "Glubbb UP0",
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "Glubbb RIGHT0",
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "Glubbb LEFT MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "Glubbb DOWN MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "Glubbb UP MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "Glubbb RIGHT MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "hey",
+      "prefix": "Glubbb HEY",
+      "frameRate": 24
+    },
+    {
+      "name": "cheer",
+      "prefix": "Glubbb HEY",
+      "frameRate": 24
+    }
+  ]
+}

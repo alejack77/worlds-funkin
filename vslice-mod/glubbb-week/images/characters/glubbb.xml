@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="glubbb.png">
+  <!-- Glubbb: Alejandro's colored sketch (WORLDS FUNKIN' v6 sheet), transforms only, no AI. Untrimmed frames, feet at the same spot. -->
+  <SubTexture name="Glubbb idle0000" x="0" y="0" width="508" height="590"/>
+  <SubTexture name="Glubbb idle0001" x="508" y="0" width="508" height="590"/>
+  <SubTexture name="Glubbb idle0002" x="1016" y="0" width="508" height="590"/>
+  <SubTexture name="Glubbb idle0003" x="1524" y="0" width="508" height="590"/>
+  <SubTexture name="Glubbb LEFT0000" x="2032" y="0" width="508" height="590"/>
+  <SubTexture name="Glubbb LEFT0001" x="2540" y="0" width="508" height="590"/>
+  <SubTexture name="Glubbb DOWN0000" x="0" y="590" width="508" height="590"/>
+  <SubTexture name="Glubbb DOWN0001" x="508" y="590" width="508" height="590"/>
+  <SubTexture name="Glubbb UP0000" x="1016" y="590" width="508" height="590"/>
+  <SubTexture name="Glubbb UP0001" x="1524" y="590" width="508" height="590"/>
+  <SubTexture name="Glubbb RIGHT0000" x="2032" y="590" width="508" height="590"/>
+  <SubTexture name="Glubbb RIGHT0001" x="2540" y="590" width="508" height="590"/>
+  <SubTexture name="Glubbb LEFT MISS0000" x="0" y="1180" width="508" height="590"/>
+  <SubTexture name="Glubbb DOWN MISS0000" x="508" y="1180" width="508" height="590"/>
+  <SubTexture name="Glubbb UP MISS0000" x="1016" y="1180" width="508" height="590"/>
+  <SubTexture name="Glubbb RIGHT MISS0000" x="1524" y="1180" width="508" height="590"/>
+  <SubTexture name="Glubbb HEY0000" x="2032" y="1180" width="508" height="590"/>
+  <SubTexture name="Glubbb HEY0001" x="2540" y="1180" width="508" height="590"/>
+</TextureAtlas>
