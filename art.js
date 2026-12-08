@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '20';
+const ART_VER = '21';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt', 'leafy_idle'],
@@ -14,7 +14,7 @@ const ART_LIST = {
   plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2', 'story_panel1', 'story_panel2', 'story_panel3', 'story_panel4', 'story_panel5', 'story_panel6'],
 };
-const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v8', icon_glubbb_lose: 'icon_glubbb_lose_v8', leafy_idle: 'leafy_colored_v3', icon_leafy: 'icon_leafy_v2', icon_leafy_lose: 'icon_leafy_lose_v2', week_logo: 'glubbb_pose_logo_colored_v9', cut_after3_2: 'cut_after3_2_v2', cut_end_1: 'cut_end_1_v2', story_panel1: 'story_panel1_v2', story_panel2: 'story_panel2_v2', story_panel3: 'story_panel3_v2', story_panel4: 'story_panel4_v2', story_panel5: 'story_panel5_v2', story_panel6: 'story_panel6_v2' };
+const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v8', icon_glubbb_lose: 'icon_glubbb_lose_v8', leafy_idle: 'leafy_colored_v3', icon_leafy: 'icon_leafy_v2', icon_leafy_lose: 'icon_leafy_lose_v2', week_logo: 'glubbb_pose_logo_colored_v9', cut_after3_2: 'cut_after3_2_v2', cut_end_1: 'cut_end_1_v2', story_panel1: 'story_panel1_v3', story_panel2: 'story_panel2_v3', story_panel3: 'story_panel3_v3', story_panel4: 'story_panel4_v3', story_panel5: 'story_panel5_v3', story_panel6: 'story_panel6_v3' };
 function loadOne(name, kind) {
   return new Promise(res => {
     const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0; const file = ART_FILE[name] || name;
