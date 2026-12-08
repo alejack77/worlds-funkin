@@ -19,6 +19,11 @@ function filterNotes(notes, diff, def) {
   }
   return out;
 }
+// build 13 thinning, taken straight from game.js so the mod and the website match (~17% of tap notes, holds kept)
+const gsrc = fs.readFileSync(path.join(ROOT, 'game.js'), 'utf8');
+const thinSrc = gsrc.slice(gsrc.indexOf('const THIN ='), gsrc.indexOf('function chartFor('));
+vm.runInContext(thinSrc + '\nthis.thinChart = thinChart;', ctx);
+const thinChart = ctx.thinChart;
 const ms = s => Math.round(s * 100000) / 100; // seconds -> ms, 2 decimals
 const vsNotes = list => list.map(n => { const o = { t: ms(n.t), d: n.lane + (n.side === 'o' ? 4 : 0) }; if (n.hold > 0) o.l = ms(n.hold); return o; })
   .sort((a, b) => a.t - b.t || a.d - b.d);
@@ -32,7 +37,7 @@ const META = {
   'glubbb-glubbb': { stage: 'worlds-forest-dusk', opp: 'glubbb', gf: 'gf', ratings: { easy: 1, normal: 2, hard: 3 } },
   'nose-to-nose': { stage: 'worlds-forest-sunset', opp: 'glubbb', gf: 'gf', ratings: { easy: 2, normal: 4, hard: 6 } },
   'almond-water': { stage: 'worlds-forest-misty', opp: 'glubbb', gf: 'gf', ratings: { easy: 3, normal: 5, hard: 7 } },
-  'glubbb-nation': { stage: 'worlds-forest-eerie', opp: 'glubbb', gf: 'gf', ratings: { easy: 4, normal: 6, hard: 8 } },
+  'glubbb-nation': { stage: 'worlds-forest-eerie', opp: 'leafy', gf: 'gf', ratings: { easy: 4, normal: 6, hard: 8 } },
 };
 function write(p, obj) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(obj, null, 2) + '\n'); }
 const report = [];
@@ -41,26 +46,26 @@ SONGS.forEach((def) => {
   const S = buildSong(def), m = META[def.id], dir = path.join(MOD, 'data/songs', def.id);
   for (const f of [`${def.id}-metadata-night.json`, `${def.id}-chart-night.json`]) fs.rmSync(path.join(dir, f), { force: true });
   const notes = {}, speed = {};
-  ['easy', 'normal', 'hard'].forEach((d, i) => { notes[d] = vsNotes(filterNotes(S.notes, i, def)); speed[d] = def.speed[i]; });
+  ['easy', 'normal', 'hard'].forEach((d, i) => { notes[d] = vsNotes(thinChart(filterNotes(S.notes, i, def), S)); speed[d] = def.speed[i]; });
   write(path.join(dir, `${def.id}-metadata.json`), {
     version: '2.2.4', songName: def.name, artist: 'Alejandro Jack & Poio (WORLDS)', charter: 'WORLDS FUNKIN\'', offsets: {},
     playData: {
       songVariations: ['erect'],
       difficulties: ['easy', 'normal', 'hard'],
-      characters: { player: 'bf', girlfriend: m.gf, opponent: m.opp, opponentVocals: [m.opp], playerVocals: ['bf'] },
+      characters: { player: 'bf', girlfriend: m.gf, opponent: m.opp, opponentVocals: ['glubbb'], playerVocals: ['bf'] },
       stage: m.stage, noteStyle: 'funkin', ratings: m.ratings, album: 'volume1', previewStart: 0, previewEnd: 15000,
     },
     generatedBy: GEN, timeChanges: [{ t: 0, b: 0, bpm: def.bpm, bt: [4, 4, 4, 4] }],
   });
   write(path.join(dir, `${def.id}-chart.json`), { version: '2.0.0', scrollSpeed: speed, events: events(S), notes, generatedBy: GEN });
   // erect variation: difficulties erect + nightmare (no "instrumental" key = same Inst.ogg / Voices as the base song)
-  const er = vsNotes(enhanceChart(S, def, 3)), nm = vsNotes(enhanceChart(S, def, 4));
+  const er = vsNotes(thinChart(enhanceChart(S, def, 3), S)), nm = vsNotes(thinChart(enhanceChart(S, def, 4), S));
   const base = m.ratings.hard;
   write(path.join(dir, `${def.id}-metadata-erect.json`), {
     version: '2.2.4', songName: def.name + ' Erect', artist: 'Alejandro Jack & Poio (WORLDS)', charter: 'WORLDS FUNKIN\'', offsets: {},
     playData: {
       difficulties: ['erect', 'nightmare'],
-      characters: { player: 'bf', girlfriend: m.gf, opponent: m.opp, opponentVocals: [m.opp], playerVocals: ['bf'] },
+      characters: { player: 'bf', girlfriend: m.gf, opponent: m.opp, opponentVocals: ['glubbb'], playerVocals: ['bf'] },
       stage: m.stage, noteStyle: 'funkin', ratings: { erect: base + 1, nightmare: base + 2 }, album: 'volume1', previewStart: 0, previewEnd: 15000,
     },
     generatedBy: GEN, timeChanges: [{ t: 0, b: 0, bpm: def.bpm, bt: [4, 4, 4, 4] }],

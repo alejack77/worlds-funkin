@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "name": "Leafy",
+  "renderType": "sparrow",
+  "assetPath": "characters/leafy",
+  "singTime": 6.0,
+  "offsets": [
+    0,
+    30
+  ],
+  "cameraOffsets": [
+    40,
+    -20
+  ],
+  "healthIcon": {
+    "id": "leafy",
+    "isPixel": false
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "Leafy idle",
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "Leafy LEFT",
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "Leafy DOWN",
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "Leafy UP",
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "Leafy RIGHT",
+      "frameRate": 24
+    }
+  ]
+}

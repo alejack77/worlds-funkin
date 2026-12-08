@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TextureAtlas imagePath="glubbb.png">
-  <SubTexture name="idle0000" x="0" y="0" width="372" height="432"/>
-  <SubTexture name="idle0001" x="372" y="0" width="372" height="432"/>
-  <SubTexture name="idle0002" x="744" y="0" width="372" height="432"/>
-  <SubTexture name="idle0003" x="1116" y="0" width="372" height="432"/>
-  <SubTexture name="confirm0000" x="1488" y="0" width="372" height="432"/>
-  <SubTexture name="confirm0001" x="1860" y="0" width="372" height="432"/>
+  <SubTexture name="idle0000" x="0" y="0" width="540" height="456"/>
+  <SubTexture name="idle0001" x="540" y="0" width="540" height="456"/>
+  <SubTexture name="idle0002" x="1080" y="0" width="540" height="456"/>
+  <SubTexture name="idle0003" x="1620" y="0" width="540" height="456"/>
+  <SubTexture name="confirm0000" x="2160" y="0" width="540" height="456"/>
+  <SubTexture name="confirm0001" x="2700" y="0" width="540" height="456"/>
 </TextureAtlas>

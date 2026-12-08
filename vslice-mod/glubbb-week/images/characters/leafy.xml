@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="leafy.png">
+  <!-- Leafy: Alejandro's drawing coloured by code (leafy_colored_v3), transforms only, no AI. -->
+  <SubTexture name="Leafy idle0000" x="0" y="0" width="539" height="537"/>
+  <SubTexture name="Leafy idle0001" x="539" y="0" width="539" height="537"/>
+  <SubTexture name="Leafy idle0002" x="1078" y="0" width="539" height="537"/>
+  <SubTexture name="Leafy idle0003" x="1617" y="0" width="539" height="537"/>
+  <SubTexture name="Leafy LEFT0000" x="2156" y="0" width="539" height="537"/>
+  <SubTexture name="Leafy LEFT0001" x="2695" y="0" width="539" height="537"/>
+  <SubTexture name="Leafy DOWN0000" x="0" y="537" width="539" height="537"/>
+  <SubTexture name="Leafy DOWN0001" x="539" y="537" width="539" height="537"/>
+  <SubTexture name="Leafy UP0000" x="1078" y="537" width="539" height="537"/>
+  <SubTexture name="Leafy UP0001" x="1617" y="537" width="539" height="537"/>
+  <SubTexture name="Leafy RIGHT0000" x="2156" y="537" width="539" height="537"/>
+  <SubTexture name="Leafy RIGHT0001" x="2695" y="537" width="539" height="537"/>
+</TextureAtlas>

@@ -9,10 +9,10 @@ def w(rel, obj):
 
 w('_polymod_meta.json', {
     'title': "WORLDS FUNKIN': Glubbb Week",
-    'description': "Glubbb from WORLDS (by Alejandro Jack & Poio) vs Boyfriend in the forest. 4 songs: Glubbb Glubbb, Nose to Nose, Almond Water, Glubbb Nation, and every song has an Erect variation with Erect and NIGHTMARE difficulties.",
+    'description': "Glubbb from WORLDS (by Alejandro Jack & Poio) vs Boyfriend in the forest, and his friend Leafy in the finale. 4 songs: Glubbb Glubbb, Nose to Nose, Almond Water, Glubbb Nation (vs Leafy). Every song has Easy/Normal/Hard plus an Erect variation with Erect and NIGHTMARE.",
     'contributors': [{'name': 'Alejandro Jack', 'role': 'Glubbb design and drawings'}, {'name': 'Poio', 'role': 'WORLDS co-creator'}],
     'homepage': 'https://github.com/alejack77/worlds-funkin',
-    'api_version': '0.8.0', 'mod_version': '1.0.0', 'license': 'All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game\'s',
+    'api_version': '0.8.0', 'mod_version': '2.0.0', 'license': 'All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game\'s',
 })
 
 def sing(prefix, name_map):
@@ -20,11 +20,17 @@ def sing(prefix, name_map):
 G_ANIMS = sing('Glubbb', [('idle', 'Glubbb idle'), ('singLEFT', 'Glubbb LEFT0'), ('singDOWN', 'Glubbb DOWN0'), ('singUP', 'Glubbb UP0'), ('singRIGHT', 'Glubbb RIGHT0'),
                           ('singLEFTmiss', 'Glubbb LEFT MISS'), ('singDOWNmiss', 'Glubbb DOWN MISS'), ('singUPmiss', 'Glubbb UP MISS'), ('singRIGHTmiss', 'Glubbb RIGHT MISS'),
                           ('hey', 'Glubbb HEY'), ('cheer', 'Glubbb HEY')])
-# frames are 508x590, untrimmed; his feet are at (221, 558): 33 px left of centre and 32 px above the bottom
+# v10b frames are 738x623, untrimmed; his feet are at (369, 590): centred, 33 px above the bottom (tools/vslice/make_art_v2.py)
 w('data/characters/glubbb.json', {
     'version': '1.0.0', 'name': 'Glubbb', 'renderType': 'sparrow', 'assetPath': 'characters/glubbb',
-    'singTime': 6.0, 'offsets': [33, 32], 'cameraOffsets': [40, -20],
+    'singTime': 6.0, 'offsets': [0, 33], 'cameraOffsets': [40, -20],
     'healthIcon': {'id': 'glubbb', 'isPixel': False}, 'animations': G_ANIMS,
+})
+L_ANIMS = sing('Leafy', [('idle', 'Leafy idle'), ('singLEFT', 'Leafy LEFT'), ('singDOWN', 'Leafy DOWN'), ('singUP', 'Leafy UP'), ('singRIGHT', 'Leafy RIGHT')])
+w('data/characters/leafy.json', {
+    'version': '1.0.0', 'name': 'Leafy', 'renderType': 'sparrow', 'assetPath': 'characters/leafy',
+    'singTime': 6.0, 'offsets': [0, 30], 'cameraOffsets': [40, -20],
+    'healthIcon': {'id': 'leafy', 'isPixel': False}, 'animations': L_ANIMS,
 })
 # Stages: one painted forest image (3x the website's 960x600 logical frame) at scale 0.6 -> 1.8 world px per website px.
 # Website feet: opponent (230..300, 480), BF (740, 482), speakers/GF spot (485, 425) -> world below.
