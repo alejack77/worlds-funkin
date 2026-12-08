@@ -5,7 +5,7 @@
   "props": [
     {
       "name": "forest",
-      "assetPath": "stages/worlds/forest-eerie",
+      "assetPath": "stages/worlds/forest-eerie-v2",
       "position": [
         -342,
         17

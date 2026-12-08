@@ -5,7 +5,7 @@
   "props": [
     {
       "name": "forest",
-      "assetPath": "stages/worlds/forest-dusk",
+      "assetPath": "stages/worlds/forest-dusk-v2",
       "position": [
         -342,
         17

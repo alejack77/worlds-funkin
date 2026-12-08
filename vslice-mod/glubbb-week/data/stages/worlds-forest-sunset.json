@@ -5,7 +5,7 @@
   "props": [
     {
       "name": "forest",
-      "assetPath": "stages/worlds/forest-sunset",
+      "assetPath": "stages/worlds/forest-sunset-v2",
       "position": [
         -342,
         17

@@ -1,9 +1,9 @@
 // Render the code-drawn WORLDS forest (forest.js, same layers as the website) into V-Slice stage backgrounds:
-// images/stages/worlds/forest-<name>.png, at 3x the website's logical size (960 x 600 logical, 60 px extra ground at the bottom).
+// images/stages/worlds/forest-<name>-v2.png (v2 = realistic trees), at 3x the website's logical size (960 x 600 logical, 60 px extra ground at the bottom).
 const path = require('path'), fs = require('fs');
 const { chromium } = require(require.resolve('playwright-core', { paths: ['/workspace/worlds-funkin-test'] }));
 const ROOT = path.resolve(__dirname, '../..'), OUT = path.join(ROOT, 'vslice-mod/glubbb-week/images/stages/worlds');
-const S = 3, NAMES = ['dusk', 'sunset', 'misty', 'eerie', 'night'];
+const S = 3, VER = process.argv[2] || '-v2', NAMES = ['dusk', 'sunset', 'misty', 'eerie', 'night'];
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -24,7 +24,7 @@ const S = 3, NAMES = ['dusk', 'sunset', 'misty', 'eerie', 'night'];
     };` });
   for (let si = 0; si < 5; si++) {
     const url = await p.evaluate(i => window.renderStage(i), si);
-    const f = path.join(OUT, `forest-${NAMES[si]}.png`); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64'));
+    const f = path.join(OUT, `forest-${NAMES[si]}${VER}.png`); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64'));
     console.log(f, (fs.statSync(f).size / 1024).toFixed(0) + ' KB');
   }
   await b.close();

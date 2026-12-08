@@ -37,7 +37,7 @@ w('data/characters/leafy.json', {
 for name, title in [('dusk', 'Forest (dusk)'), ('sunset', 'Forest (sunset)'), ('misty', 'Forest (misty)'), ('eerie', 'Forest (eerie)')]:
     w(f'data/stages/worlds-forest-{name}.json', {
         'version': '1.0.0', 'name': f'WORLDS {title}', 'cameraZoom': 1.2,
-        'props': [{'name': 'forest', 'assetPath': f'stages/worlds/forest-{name}', 'position': [-342, 17], 'scale': [0.6, 0.6],
+        'props': [{'name': 'forest', 'assetPath': f'stages/worlds/forest-{name}-v2', 'position': [-342, 17], 'scale': [0.6, 0.6],
                    'scroll': [1, 1], 'zIndex': 10, 'danceEvery': 0, 'isPixel': False, 'animType': 'sparrow', 'animations': []}],
         'characters': {
             'bf': {'zIndex': 300, 'position': [990, 885], 'cameraOffsets': [-150, -100]},
