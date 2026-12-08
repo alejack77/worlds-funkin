@@ -41,6 +41,26 @@
       "name": "singRIGHT",
       "prefix": "Leafy RIGHT",
       "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "Leafy MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "Leafy MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "Leafy MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "Leafy MISS",
+      "frameRate": 24
     }
   ]
 }

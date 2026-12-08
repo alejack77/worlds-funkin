@@ -18,9 +18,9 @@ window.renderStem = async function (which, stem) {
   const n = 40, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) re[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * 0.25); AU.pulse = ac.createPeriodicWave(re, im);
   const buses = { music: ac.createGain(), p: ac.createGain(), o: ac.createGain() };
   buses.music.gain.value = 0.8; buses.p.gain.value = 1; buses.o.gain.value = 0.9; for (const k in buses) buses[k].connect(AU.master);
-  if (def.night) { const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); dl.delayTime.value = 60 / def.bpm * 0.75; fb.gain.value = 0.34; wet.gain.value = 0.22;
+  if (def.night || def.creepy) { const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); dl.delayTime.value = 60 / def.bpm * 0.75; fb.gain.value = 0.34; wet.gain.value = 0.22;
     for (const k in buses) buses[k].connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(AU.master); }
-  const voices = { player: 'bf', opp: def.opp === 'nightmare' ? 'nightmare' : 'glubbb', partner: 'glubbb' };
+  const voices = { player: def.creepy ? 'glubbb' : 'bf', opp: def.opp === 'nightmare' ? 'nightmare' : 'glubbb', partner: 'glubbb' };
   for (const e of S.ev) {
     if (stem === 'inst' ? e.k === 'lead' : (e.k !== 'lead' || e.side !== stem)) continue;
     playEvent(e, e.t, buses, voices);
@@ -38,7 +38,7 @@ function wav(pcm, sr = 44100) {
 }
 const JOBS = [ // [song index or 'night', song id, opponent voice id, file suffix]
   [0, 'glubbb-glubbb', 'glubbb', ''],
-  [1, 'nose-to-nose', 'glubbb', ''], [2, 'almond-water', 'glubbb', ''], [3, 'glubbb-nation', 'glubbb', ''],
+  [1, 'nose-to-nose', 'glubbb', ''], [2, 'almond-water', 'glubbb', ''], [3, 'glubbb-nation', 'leafy', '', 'glubbb-player'],
 ];
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required', '--no-sandbox'] });
@@ -46,10 +46,10 @@ const JOBS = [ // [song index or 'night', song id, opponent voice id, file suffi
   await page.setContent('<html><body></body></html>');
   await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'audio.js'), 'utf8') + '\n' + PAGE_JS });
   const info = {};
-  for (const [which, id, opp, suf] of JOBS) {
+  for (const [which, id, opp, suf, pl] of JOBS) {
     if (ONLY !== undefined && String(which) !== ONLY) continue;
     fs.mkdirSync(path.join(OUT, id), { recursive: true });
-    for (const [stem, name] of [['inst', 'Inst'], ['p', 'Voices-bf'], ['o', 'Voices-' + opp]]) {
+    for (const [stem, name] of [['inst', 'Inst'], ['p', 'Voices-' + (pl || 'bf')], ['o', 'Voices-' + opp]]) {
       const r = await page.evaluate(([w, s]) => window.renderStem(w, s), [which, stem]);
       const w = path.join(TMP, `${id}${suf}-${name}.wav`); fs.writeFileSync(w, wav(Buffer.from(r.b64, 'base64')));
       const o = path.join(OUT, id, `${name}${suf}.ogg`);

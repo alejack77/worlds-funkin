@@ -37,7 +37,7 @@ const META = {
   'glubbb-glubbb': { stage: 'worlds-forest-dusk', opp: 'glubbb', gf: 'gf', ratings: { easy: 1, normal: 2, hard: 3 } },
   'nose-to-nose': { stage: 'worlds-forest-sunset', opp: 'glubbb', gf: 'gf', ratings: { easy: 2, normal: 4, hard: 6 } },
   'almond-water': { stage: 'worlds-forest-misty', opp: 'glubbb', gf: 'gf', ratings: { easy: 3, normal: 5, hard: 7 } },
-  'glubbb-nation': { stage: 'worlds-forest-eerie', opp: 'leafy', gf: 'gf', ratings: { easy: 4, normal: 6, hard: 8 } },
+  'glubbb-nation': { stage: 'worlds-forest-creepy', opp: 'leafy', gf: 'bf-spectator', pl: 'glubbb-player', plv: 'glubbb-player', opv: 'leafy', ratings: { easy: 4, normal: 6, hard: 8 } },
 };
 function write(p, obj) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(obj, null, 2) + '\n'); }
 const report = [];
@@ -52,7 +52,7 @@ SONGS.forEach((def) => {
     playData: {
       songVariations: ['erect'],
       difficulties: ['easy', 'normal', 'hard'],
-      characters: { player: 'bf', girlfriend: m.gf, opponent: m.opp, opponentVocals: ['glubbb'], playerVocals: ['bf'] },
+      characters: { player: m.pl || 'bf-noblush', girlfriend: m.gf, opponent: m.opp, opponentVocals: [m.opv || 'glubbb'], playerVocals: [m.plv || 'bf'] },
       stage: m.stage, noteStyle: 'funkin', ratings: m.ratings, album: 'volume1', previewStart: 0, previewEnd: 15000,
     },
     generatedBy: GEN, timeChanges: [{ t: 0, b: 0, bpm: def.bpm, bt: [4, 4, 4, 4] }],
@@ -65,7 +65,7 @@ SONGS.forEach((def) => {
     version: '2.2.4', songName: def.name + ' Erect', artist: 'Alejandro Jack & Poio (WORLDS)', charter: 'WORLDS FUNKIN\'', offsets: {},
     playData: {
       difficulties: ['erect', 'nightmare'],
-      characters: { player: 'bf', girlfriend: m.gf, opponent: m.opp, opponentVocals: ['glubbb'], playerVocals: ['bf'] },
+      characters: { player: m.pl || 'bf-noblush', girlfriend: m.gf, opponent: m.opp, opponentVocals: [m.opv || 'glubbb'], playerVocals: [m.plv || 'bf'] },
       stage: m.stage, noteStyle: 'funkin', ratings: { erect: base + 1, nightmare: base + 2 }, album: 'volume1', previewStart: 0, previewEnd: 15000,
     },
     generatedBy: GEN, timeChanges: [{ t: 0, b: 0, bpm: def.bpm, bt: [4, 4, 4, 4] }],

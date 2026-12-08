@@ -1,0 +1,155 @@
+{
+  "version": "1.0.0",
+  "name": "Boyfriend (no blush)",
+  "renderType": "sparrow",
+  "assetPath": "characters/bf-noblush",
+  "singTime": 6.0,
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -18,
+    36
+  ],
+  "healthIcon": {
+    "id": "bf",
+    "isPixel": false
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "BF idle dance",
+      "frameRate": 24,
+      "offsets": [
+        -5,
+        0
+      ]
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "BF NOTE LEFT0",
+      "frameRate": 24,
+      "offsets": [
+        12,
+        -6
+      ]
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "BF NOTE DOWN0",
+      "frameRate": 24,
+      "offsets": [
+        -10,
+        -50
+      ]
+    },
+    {
+      "name": "singUP",
+      "prefix": "BF NOTE UP0",
+      "frameRate": 24,
+      "offsets": [
+        -29,
+        27
+      ]
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "BF NOTE RIGHT0",
+      "frameRate": 24,
+      "offsets": [
+        -38,
+        -7
+      ]
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "BF NOTE LEFT MISS",
+      "frameRate": 24,
+      "offsets": [
+        12,
+        24
+      ]
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "BF NOTE DOWN MISS",
+      "frameRate": 24,
+      "offsets": [
+        -11,
+        -19
+      ]
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "BF NOTE UP MISS",
+      "frameRate": 24,
+      "offsets": [
+        -29,
+        27
+      ]
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "BF NOTE RIGHT MISS",
+      "frameRate": 24,
+      "offsets": [
+        -30,
+        21
+      ]
+    },
+    {
+      "name": "hey",
+      "prefix": "BF HEY!!",
+      "frameRate": 24,
+      "offsets": [
+        7,
+        4
+      ]
+    },
+    {
+      "name": "cheer",
+      "prefix": "BF HEY!!",
+      "frameRate": 24,
+      "offsets": [
+        7,
+        4
+      ]
+    },
+    {
+      "name": "firstDeath",
+      "prefix": "BF dies",
+      "frameRate": 24,
+      "offsets": [
+        37,
+        11
+      ]
+    },
+    {
+      "name": "deathLoop",
+      "prefix": "BF Dead Loop",
+      "frameRate": 24,
+      "offsets": [
+        37,
+        5
+      ],
+      "looped": true
+    },
+    {
+      "name": "deathConfirm",
+      "prefix": "BF Dead confirm",
+      "frameRate": 24,
+      "offsets": [
+        37,
+        69
+      ]
+    }
+  ],
+  "death": {
+    "cameraOffsets": [
+      -73,
+      42
+    ]
+  }
+}

@@ -14,17 +14,17 @@
       "hard"
     ],
     "characters": {
-      "player": "bf",
-      "girlfriend": "gf",
+      "player": "glubbb-player",
+      "girlfriend": "bf-spectator",
       "opponent": "leafy",
       "opponentVocals": [
-        "glubbb"
+        "leafy"
       ],
       "playerVocals": [
-        "bf"
+        "glubbb-player"
       ]
     },
-    "stage": "worlds-forest-eerie",
+    "stage": "worlds-forest-creepy",
     "noteStyle": "funkin",
     "ratings": {
       "easy": 4,

@@ -1,0 +1,99 @@
+{
+  "version": "1.0.0",
+  "name": "Glubbb (player)",
+  "renderType": "sparrow",
+  "assetPath": "characters/glubbb",
+  "singTime": 6.0,
+  "offsets": [
+    0,
+    82
+  ],
+  "cameraOffsets": [
+    -40,
+    -20
+  ],
+  "flipX": false,
+  "healthIcon": {
+    "id": "glubbb",
+    "isPixel": false
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "Glubbb idle",
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "Glubbb LEFT0",
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "Glubbb DOWN0",
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "Glubbb UP0",
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "Glubbb RIGHT0",
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "Glubbb LEFT MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "Glubbb DOWN MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "Glubbb UP MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "Glubbb RIGHT MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "hey",
+      "prefix": "Glubbb HEY",
+      "frameRate": 24
+    },
+    {
+      "name": "cheer",
+      "prefix": "Glubbb HEY",
+      "frameRate": 24
+    },
+    {
+      "name": "firstDeath",
+      "prefix": "Glubbb LEFT MISS",
+      "frameRate": 24
+    },
+    {
+      "name": "deathLoop",
+      "prefix": "Glubbb LEFT MISS",
+      "frameRate": 24,
+      "looped": true
+    },
+    {
+      "name": "deathConfirm",
+      "prefix": "Glubbb HEY",
+      "frameRate": 24
+    }
+  ],
+  "death": {
+    "cameraOffsets": [
+      0,
+      0
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "name": "Boyfriend (spectator)",
+  "renderType": "sparrow",
+  "assetPath": "characters/bf-spectator",
+  "singTime": 6.0,
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    0,
+    0
+  ],
+  "animations": [
+    {
+      "name": "danceLeft",
+      "prefix": "BF idle dance",
+      "frameRate": 24
+    },
+    {
+      "name": "danceRight",
+      "prefix": "BF idle dance",
+      "frameRate": 24
+    }
+  ]
+}
