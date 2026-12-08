@@ -46,6 +46,7 @@ function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w
 const CHARS = {
   bf: { name: 'BOYFRIEND', h: 270, faces: 'left', color: '#31b0e8', voice: 'bf' },
   glubbb: { name: 'GLUBBB', h: 318, faces: 'right', color: '#5fd35a', voice: 'glubbb' },
+  leafy: { name: 'LEAFY', h: 330, faces: 'right', color: '#3ca836', voice: 'glubbb' }, // finale opponent: his Leafy drawing, Glubbb's voice
 };
 const DIRS = ['left', 'down', 'up', 'right'];
 const LANE_COL = ['#c24b99', '#00d8ff', '#12fa05', '#f9393f'];
@@ -654,7 +655,8 @@ function drawMenus(now) {
     g.save(); rrect(110, 90, 740, 270, 18); g.clip();
     drawChar('glubbb', 240, 350, 'right', null, bp, now, 200); drawChar('bf', 720, 350, 'left', null, bp, now);
     g.restore();
-    txt('GLUBBB WEEK', VW / 2, 130, 36, '#5fd35a', 'center');
+    if (ART.week_logo) { const L = ART.week_logo, k = Math.min(300 / L.width, 84 / L.height); g.drawImage(L, VW / 2 - L.width * k / 2, 128 - L.height * k / 2, L.width * k, L.height * k); }
+    else txt('GLUBBB WEEK', VW / 2, 130, 36, '#5fd35a', 'center');
     SONGS.forEach((s, i) => txt(s.name.toUpperCase(), VW / 2, 185 + i * 36, 20, '#fff', 'center'));
     button(VW / 2 - 230, 390, 60, 56, '<', () => { diffSel = (diffSel + 4) % 5; sfx('blip'); }, false, 26);
     txt(DIFFS[diffSel], VW / 2, 418, 32, DIFF_COL[diffSel], 'center', diffSel >= 3 ? '#5a1fb0' : NAVY, diffSel >= 3 ? 8 : 6);
@@ -687,7 +689,7 @@ function drawMenus(now) {
     if (im) { const k = Math.min(VW / im.width, (VH - 130) / im.height); g.drawImage(im, (VW - im.width * k) / 2, 6, im.width * k, im.height * k); }
     const [who, line] = lines[CUT.line] || ['', '']; const shown = line.slice(0, Math.floor((now - CUT.t) * 45));
     g.fillStyle = '#fff6d8'; rrect(30, VH - 130, VW - 60, 112, 14); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
-    if (who) { const ch = who === 'GLUBBB' ? 'glubbb' : who === 'BF' ? 'bf' : null; if (ch) drawIcon(ch, 90, VH - 74, 80, false, ch === 'bf');
+    if (who) { const ch = who === 'GLUBBB' ? 'glubbb' : who === 'BF' ? 'bf' : who === 'LEAFY' ? 'leafy' : null; if (ch) drawIcon(ch, 90, VH - 74, 80, false, ch === 'bf');
       txt(who, 150, VH - 112, 20, CHARS[(who === 'BF' ? 'bf' : who.toLowerCase())]?.color || YEL, 'left'); }
     g.font = '700 21px "Trebuchet MS", sans-serif'; g.fillStyle = NAVY; g.textAlign = 'left'; g.textBaseline = 'top';
     wrap(shown, who ? 150 : 60, VH - 92, VW - (who ? 210 : 120), 26);

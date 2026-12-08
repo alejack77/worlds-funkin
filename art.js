@@ -5,16 +5,16 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '13';
+const ART_VER = '14';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
-    'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt'],
-  sprite: ['icon_bf', 'icon_bf_lose', 'icon_glubbb', 'icon_glubbb_lose',
+    'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt', 'leafy_idle'],
+  sprite: ['icon_bf', 'icon_bf_lose', 'icon_glubbb', 'icon_glubbb_lose', 'icon_leafy', 'icon_leafy_lose', 'week_logo',
     'crowd_pool', 'crowd_almond', 'crowd_icecream', 'crowd_party', 'speakers', 'logo'],
   plain: ['bg_song1', 'bg_song2', 'bg_song3', 'bg_song4', 'bg_song5', 'bg_menu',
     'cut_intro_1', 'cut_intro_2', 'cut_after1', 'cut_after2', 'cut_after3_1', 'cut_after3_2', 'cut_end_1', 'cut_end_2'],
 };
-const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v7', icon_glubbb_lose: 'icon_glubbb_lose_v7', cut_after3_2: 'cut_after3_2_v2', cut_end_1: 'cut_end_1_v2' };
+const ART_FILE = { glubbb_idle: 'glubbb_idle_v2', icon_glubbb: 'icon_glubbb_v8', icon_glubbb_lose: 'icon_glubbb_lose_v8', leafy_idle: 'leafy_colored_v3', icon_leafy: 'icon_leafy_v2', icon_leafy_lose: 'icon_leafy_lose_v2', week_logo: 'glubbb_pose_logo_colored_v9', cut_after3_2: 'cut_after3_2_v2', cut_end_1: 'cut_end_1_v2' };
 function loadOne(name, kind) {
   return new Promise(res => {
     const exts = ['png', 'jpg', 'jpeg', 'webp']; let i = 0; const file = ART_FILE[name] || name;
@@ -77,7 +77,7 @@ function removePaper(d, w, h) {
 async function loadArt(onProgress) {
   // art/manifest.json lists which files exist (avoids 404 noise). Run tools/update_art_list.py after adding NEW file names.
   let have = null; try { const r = await fetch('art/manifest.json?v=' + Date.now()); if (r.ok) { loadOne.files = await r.json(); have = loadOne.files.map(f => f.replace(/\.[a-z]+$/, '')); } } catch (e) {}
-  const all = []; for (const k in ART_LIST) for (const n of ART_LIST[k]) if (!have || have.includes(n)) all.push([n, k]);
+  const all = []; for (const k in ART_LIST) for (const n of ART_LIST[k]) if (!have || have.includes(n) || have.includes(ART_FILE[n])) all.push([n, k]); // files listed under their versioned file name
   let done = 0;
   await Promise.all(all.map(([n, k]) => loadOne(n, k).then(im => { if (im) ART[n] = im; done++; onProgress && onProgress(done / all.length); })));
   normalizeChars();
@@ -85,7 +85,7 @@ async function loadArt(onProgress) {
 // All poses of one character share one crop box (union of the drawings), so poses line up exactly like FNF sprite sheets
 // (feet stay in the same place). Then they are shrunk with smooth halving steps to ~2x on-screen size: no jaggies.
 function normalizeChars() {
-  for (const ch of ['bf', 'glubbb']) {
+  for (const ch of ['bf', 'glubbb', 'leafy']) {
     const names = ART_LIST.char.filter(n => n.startsWith(ch + '_') && ART[n]); if (!names.length) continue;
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
     for (const n of names) { const c = ART[n], d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
@@ -176,8 +176,8 @@ const GLS = { ok: false, img: null, anims: {}, ax: 320, ay: 680 };
 async function loadGlubbbSheet() {
   try {
     const [xmlText, img] = await Promise.all([
-      fetch('art/glubbb_sheet_v6.xml?v=' + ART_VER).then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
-      new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet png')); i.src = 'art/glubbb_sheet_v6.png?v=' + ART_VER; }),
+      fetch('art/glubbb_sheet_v10b.xml?v=' + ART_VER).then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
+      new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet png')); i.src = 'art/glubbb_sheet_v10b.png?v=' + ART_VER; }),
     ]);
     const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), atlas = doc.querySelector('TextureAtlas');
     GLS.ax = +(atlas.getAttribute('anchorX') || 320); GLS.ay = +(atlas.getAttribute('anchorY') || 680); GLS.shw = +(atlas.getAttribute('shadowW') || 64); GLS.shh = +(atlas.getAttribute('shadowH') || 11); GLS.unit = +(atlas.getAttribute('unitScale') || 0) ? 1 : 0;
