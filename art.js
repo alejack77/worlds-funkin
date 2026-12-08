@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '18';
+const ART_VER = '19';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt', 'leafy_idle'],
@@ -176,8 +176,8 @@ const GLS = { ok: false, img: null, anims: {}, ax: 320, ay: 680 };
 async function loadGlubbbSheet() {
   try {
     const [xmlText, img] = await Promise.all([
-      fetch('art/glubbb_sheet_v11.xml?v=' + ART_VER).then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
-      new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet png')); i.src = 'art/glubbb_sheet_v11.png?v=' + ART_VER; }),
+      fetch('art/glubbb_sheet_v12.xml?v=' + ART_VER).then(r => { if (!r.ok) throw new Error('xml ' + r.status); return r.text(); }),
+      new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet png')); i.src = 'art/glubbb_sheet_v12.png?v=' + ART_VER; }),
     ]);
     const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), atlas = doc.querySelector('TextureAtlas');
     GLS.ax = +(atlas.getAttribute('anchorX') || 320); GLS.ay = +(atlas.getAttribute('anchorY') || 680); GLS.shw = +(atlas.getAttribute('shadowW') || 64); GLS.shh = +(atlas.getAttribute('shadowH') || 11); GLS.unit = +(atlas.getAttribute('unitScale') || 0) ? 1 : 0;

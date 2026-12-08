@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="glubbb_sheet_v12.png" anchorX="510" anchorY="780" shadowW="150" shadowH="18" unitScale="1">
+<!-- Glubbb v12: each of Alejandro's pose drawings once (idle, LEFT, DOWN, UP, RIGHT, MISS) + the HEY pair. Moves = frame offsets. No AI. Anchor = feet. -->
+  <SubTexture name="Glubbb idle0000" x="0" y="0" width="900" height="760" frameX="-60" frameY="-66" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb idle0001" x="0" y="0" width="900" height="760" frameX="-60" frameY="-63" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb idle0002" x="0" y="0" width="900" height="760" frameX="-60" frameY="-57" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb idle0003" x="0" y="0" width="900" height="760" frameX="-60" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb LEFT0000" x="900" y="0" width="900" height="760" frameX="-14" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb LEFT0001" x="900" y="0" width="900" height="760" frameX="-32" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb LEFT0002" x="900" y="0" width="900" height="760" frameX="-43" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb LEFT0003" x="900" y="0" width="900" height="760" frameX="-46" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb DOWN0000" x="1800" y="0" width="900" height="760" frameX="-60" frameY="-78" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb DOWN0001" x="1800" y="0" width="900" height="760" frameX="-60" frameY="-71" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb DOWN0002" x="1800" y="0" width="900" height="760" frameX="-60" frameY="-67" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb DOWN0003" x="1800" y="0" width="900" height="760" frameX="-60" frameY="-65" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb UP0000" x="2700" y="0" width="900" height="760" frameX="-60" frameY="-18" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb UP0001" x="2700" y="0" width="900" height="760" frameX="-60" frameY="-35" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb UP0002" x="2700" y="0" width="900" height="760" frameX="-60" frameY="-44" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb UP0003" x="2700" y="0" width="900" height="760" frameX="-60" frameY="-47" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb RIGHT0000" x="0" y="760" width="900" height="760" frameX="-106" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb RIGHT0001" x="0" y="760" width="900" height="760" frameX="-88" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb RIGHT0002" x="0" y="760" width="900" height="760" frameX="-77" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb RIGHT0003" x="0" y="760" width="900" height="760" frameX="-74" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb LEFT MISS0000" x="900" y="760" width="900" height="760" frameX="-46" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb LEFT MISS0001" x="900" y="760" width="900" height="760" frameX="-68" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb DOWN MISS0000" x="900" y="760" width="900" height="760" frameX="-50" frameY="-66" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb DOWN MISS0001" x="900" y="760" width="900" height="760" frameX="-68" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb UP MISS0000" x="900" y="760" width="900" height="760" frameX="-70" frameY="-52" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb UP MISS0001" x="900" y="760" width="900" height="760" frameX="-52" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb RIGHT MISS0000" x="900" y="760" width="900" height="760" frameX="-74" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb RIGHT MISS0001" x="900" y="760" width="900" height="760" frameX="-52" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb HEY0000" x="1800" y="760" width="900" height="760" frameX="-60" frameY="-60" frameWidth="1020" frameHeight="880"/>
+  <SubTexture name="Glubbb HEY0001" x="2700" y="760" width="900" height="760" frameX="-60" frameY="-60" frameWidth="1020" frameHeight="880"/>
+</TextureAtlas>
