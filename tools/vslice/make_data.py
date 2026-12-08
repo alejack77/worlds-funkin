@@ -12,7 +12,7 @@ w('_polymod_meta.json', {
     'description': "Glubbb from WORLDS (by Alejandro Jack & Poio) vs Boyfriend in the forest, and his friend Leafy in the finale. 4 songs: Glubbb Glubbb, Nose to Nose, Almond Water, Glubbb Nation (vs Leafy). Every song has Easy/Normal/Hard plus an Erect variation with Erect and NIGHTMARE.",
     'contributors': [{'name': 'Alejandro Jack', 'role': 'Glubbb design and drawings'}, {'name': 'Poio', 'role': 'WORLDS co-creator'}],
     'homepage': 'https://github.com/alejack77/worlds-funkin',
-    'api_version': '0.8.0', 'mod_version': '3.0.0', 'license': 'All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game\'s',
+    'api_version': '0.8.0', 'mod_version': '4.0.0', 'license': 'All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game\'s',
 })
 
 def sing(prefix, name_map):
@@ -20,10 +20,10 @@ def sing(prefix, name_map):
 G_ANIMS = sing('Glubbb', [('idle', 'Glubbb idle'), ('singLEFT', 'Glubbb LEFT0'), ('singDOWN', 'Glubbb DOWN0'), ('singUP', 'Glubbb UP0'), ('singRIGHT', 'Glubbb RIGHT0'),
                           ('singLEFTmiss', 'Glubbb LEFT MISS'), ('singDOWNmiss', 'Glubbb DOWN MISS'), ('singUPmiss', 'Glubbb UP MISS'), ('singRIGHTmiss', 'Glubbb RIGHT MISS'),
                           ('hey', 'Glubbb HEY'), ('cheer', 'Glubbb HEY')])
-# v10b frames are 738x623, untrimmed; his feet are at (369, 590): centred, 33 px above the bottom (tools/vslice/make_art_v2.py)
+# v12 frames are 836x722 (padded), feet at (418, 640): centred, 82 px above the bottom (tools/vslice/make_art_v4.py)
 w('data/characters/glubbb.json', {
     'version': '1.0.0', 'name': 'Glubbb', 'renderType': 'sparrow', 'assetPath': 'characters/glubbb',
-    'singTime': 6.0, 'offsets': [0, 33], 'cameraOffsets': [40, -20],
+    'singTime': 6.0, 'offsets': [0, 82], 'cameraOffsets': [40, -20],
     'healthIcon': {'id': 'glubbb', 'isPixel': False}, 'animations': G_ANIMS,
 })
 L_ANIMS = sing('Leafy', [('idle', 'Leafy idle'), ('singLEFT', 'Leafy LEFT'), ('singDOWN', 'Leafy DOWN'), ('singUP', 'Leafy UP'), ('singRIGHT', 'Leafy RIGHT')])

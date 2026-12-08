@@ -1,34 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TextureAtlas imagePath="glubbb.png">
-  <!-- Glubbb: Alejandro's own pose drawings (WORLDS FUNKIN' v11 sheet), code colour + cel shade, FNF-style moves baked in, no AI. Untrimmed frames, feet at the same spot. -->
-  <SubTexture name="Glubbb idle0000" x="0" y="0" width="738" height="623"/>
-  <SubTexture name="Glubbb idle0001" x="738" y="0" width="738" height="623"/>
-  <SubTexture name="Glubbb idle0002" x="1476" y="0" width="738" height="623"/>
-  <SubTexture name="Glubbb idle0003" x="2214" y="0" width="738" height="623"/>
-  <SubTexture name="Glubbb LEFT0000" x="2952" y="0" width="738" height="623"/>
-  <SubTexture name="Glubbb LEFT0001" x="3690" y="0" width="738" height="623"/>
-  <SubTexture name="Glubbb LEFT0002" x="0" y="623" width="738" height="623"/>
-  <SubTexture name="Glubbb LEFT0003" x="738" y="623" width="738" height="623"/>
-  <SubTexture name="Glubbb DOWN0000" x="1476" y="623" width="738" height="623"/>
-  <SubTexture name="Glubbb DOWN0001" x="2214" y="623" width="738" height="623"/>
-  <SubTexture name="Glubbb DOWN0002" x="2952" y="623" width="738" height="623"/>
-  <SubTexture name="Glubbb DOWN0003" x="3690" y="623" width="738" height="623"/>
-  <SubTexture name="Glubbb UP0000" x="0" y="1246" width="738" height="623"/>
-  <SubTexture name="Glubbb UP0001" x="738" y="1246" width="738" height="623"/>
-  <SubTexture name="Glubbb UP0002" x="1476" y="1246" width="738" height="623"/>
-  <SubTexture name="Glubbb UP0003" x="2214" y="1246" width="738" height="623"/>
-  <SubTexture name="Glubbb RIGHT0000" x="2952" y="1246" width="738" height="623"/>
-  <SubTexture name="Glubbb RIGHT0001" x="3690" y="1246" width="738" height="623"/>
-  <SubTexture name="Glubbb RIGHT0002" x="0" y="1869" width="738" height="623"/>
-  <SubTexture name="Glubbb RIGHT0003" x="738" y="1869" width="738" height="623"/>
-  <SubTexture name="Glubbb LEFT MISS0000" x="1476" y="1869" width="738" height="623"/>
-  <SubTexture name="Glubbb LEFT MISS0001" x="2214" y="1869" width="738" height="623"/>
-  <SubTexture name="Glubbb DOWN MISS0000" x="2952" y="1869" width="738" height="623"/>
-  <SubTexture name="Glubbb DOWN MISS0001" x="3690" y="1869" width="738" height="623"/>
-  <SubTexture name="Glubbb UP MISS0000" x="0" y="2492" width="738" height="623"/>
-  <SubTexture name="Glubbb UP MISS0001" x="738" y="2492" width="738" height="623"/>
-  <SubTexture name="Glubbb RIGHT MISS0000" x="1476" y="2492" width="738" height="623"/>
-  <SubTexture name="Glubbb RIGHT MISS0001" x="2214" y="2492" width="738" height="623"/>
-  <SubTexture name="Glubbb HEY0000" x="2952" y="2492" width="738" height="623"/>
-  <SubTexture name="Glubbb HEY0001" x="3690" y="2492" width="738" height="623"/>
+  <!-- Glubbb: each of Alejandro's pose drawings once (WORLDS FUNKIN' v12 sheet), code colour + cel shade, moves via frame offsets. No AI. -->
+  <SubTexture name="Glubbb idle0000" x="0" y="0" width="738" height="623" frameX="-49" frameY="-54" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb idle0001" x="0" y="0" width="738" height="623" frameX="-49" frameY="-52" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb idle0002" x="0" y="0" width="738" height="623" frameX="-49" frameY="-47" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb idle0003" x="0" y="0" width="738" height="623" frameX="-49" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb LEFT0000" x="738" y="0" width="738" height="623" frameX="-11" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb LEFT0001" x="738" y="0" width="738" height="623" frameX="-26" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb LEFT0002" x="738" y="0" width="738" height="623" frameX="-35" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb LEFT0003" x="738" y="0" width="738" height="623" frameX="-38" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb DOWN0000" x="1476" y="0" width="738" height="623" frameX="-49" frameY="-64" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb DOWN0001" x="1476" y="0" width="738" height="623" frameX="-49" frameY="-58" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb DOWN0002" x="1476" y="0" width="738" height="623" frameX="-49" frameY="-55" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb DOWN0003" x="1476" y="0" width="738" height="623" frameX="-49" frameY="-53" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb UP0000" x="2214" y="0" width="738" height="623" frameX="-49" frameY="-15" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb UP0001" x="2214" y="0" width="738" height="623" frameX="-49" frameY="-29" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb UP0002" x="2214" y="0" width="738" height="623" frameX="-49" frameY="-36" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb UP0003" x="2214" y="0" width="738" height="623" frameX="-49" frameY="-39" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb RIGHT0000" x="0" y="623" width="738" height="623" frameX="-87" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb RIGHT0001" x="0" y="623" width="738" height="623" frameX="-72" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb RIGHT0002" x="0" y="623" width="738" height="623" frameX="-63" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb RIGHT0003" x="0" y="623" width="738" height="623" frameX="-61" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb LEFT MISS0000" x="738" y="623" width="738" height="623" frameX="-38" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb LEFT MISS0001" x="738" y="623" width="738" height="623" frameX="-56" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb DOWN MISS0000" x="738" y="623" width="738" height="623" frameX="-41" frameY="-54" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb DOWN MISS0001" x="738" y="623" width="738" height="623" frameX="-56" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb UP MISS0000" x="738" y="623" width="738" height="623" frameX="-57" frameY="-43" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb UP MISS0001" x="738" y="623" width="738" height="623" frameX="-43" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb RIGHT MISS0000" x="738" y="623" width="738" height="623" frameX="-61" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb RIGHT MISS0001" x="738" y="623" width="738" height="623" frameX="-43" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb HEY0000" x="1476" y="623" width="738" height="623" frameX="-49" frameY="-49" frameWidth="836" frameHeight="722"/>
+  <SubTexture name="Glubbb HEY0001" x="2214" y="623" width="738" height="623" frameX="-49" frameY="-49" frameWidth="836" frameHeight="722"/>
 </TextureAtlas>
