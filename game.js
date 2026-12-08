@@ -46,7 +46,7 @@ function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w
 const CHARS = {
   bf: { name: 'BOYFRIEND', h: 270, faces: 'left', color: '#31b0e8', voice: 'bf' },
   glubbb: { name: 'GLUBBB', h: 318, faces: 'right', color: '#5fd35a', voice: 'glubbb' },
-  leafy: { name: 'LEAFY', h: 330, faces: 'right', color: '#3ca836', voice: 'glubbb' }, // finale opponent: his Leafy drawing, Glubbb's voice
+  leafy: { name: 'LEAFY.EXE', h: 330, faces: 'right', color: '#3ca836', voice: 'glubbb' }, // finale opponent: his Leafy drawing, Glubbb's voice
 };
 const DIRS = ['left', 'down', 'up', 'right'];
 const LANE_COL = ['#c24b99', '#00d8ff', '#12fa05', '#f9393f'];
@@ -63,11 +63,13 @@ const MISSFX = {};
 function drawChar(ch, x, y, face, anim, beatPh, now, hOverride) {
   const C = CHARS[ch]; const charH = hOverride || C.h; const live = anim && now < anim.until;
   let pose = live ? anim.pose : 'idle';
+  if (ch === 'leafy' && !live && G && G.opp === 'leafy' && G.health > 0.8 && ART.leafy_miss) pose = 'miss'; // Leafy losing: his X-eyes drawing
   const flip = (C.faces === 'right' && face === 'left') || (C.faces === 'left' && face === 'right');
   if (flip && (pose === 'left' || pose === 'right')) pose = pose === 'left' ? 'right' : 'left'; // mirrored: swap sides
   if (ch === 'bf' && OFFBF.ok) return drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now);
   if (ch === 'glubbb' && GLS.ok) return drawGlubbbSheet(C, x, y, flip, pose, live, anim, beatPh, now, charH);
   const pi = poseImg(ch, pose); if (!pi.img) return;
+  if (ch === 'leafy' && ART.leafy_glitch && ((live && pose !== 'miss' && pose !== 'idle' && (now - anim.t < 0.07 || Math.floor(now * 23) % 9 === 0)) || Math.floor(now * 7) % 37 === 0)) pi.img = ART.leafy_glitch; // .exe glitch flicker
   const idle = ART[ch + '_idle'] || pi.img; const s = charH / idle.height;
   let sx = 1, sy = 1, rot = 0, dx = 0, dy = 0;
   const age = anim ? now - anim.t : 9, since = anim ? now - anim.until : 9; // since: time since the pose ended
