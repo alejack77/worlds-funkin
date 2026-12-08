@@ -417,7 +417,7 @@ const PANELS = {
   cut_end_1: [['', 'The last note rings out across the forest...']],
   cut_end_2: [['GLUBBB', 'we did it!! nose five!'], ['', 'BF high-fives the tip of the Glubbb\'s long nose. GLUBBB NATION cheers.'], ['', 'NEW: play as the Glubbb in Freeplay!']],
 };
-const STORY = [{ cut: ['cut_intro_1', 'cut_intro_2'] }, { song: 0 }, { cut: ['cut_after1'] }, { song: 1 }, { cut: ['cut_after2'] }, { song: 2 }, { cut: ['cut_after3_1', 'cut_after3_2'] }, { song: 3 }, { cut: ['cut_end_1', 'cut_end_2'] }, { done: true }];
+const STORY = [{ cut: ['story_panel1', 'story_panel2', 'story_panel3'] }, { song: 0 }, { cut: ['cut_after1'] }, { song: 1 }, { cut: ['cut_after2'] }, { song: 2 }, { cut: ['cut_after3_1', 'cut_after3_2'] }, { song: 3 }, { cut: ['cut_end_1', 'cut_end_2'] }, { done: true }];
 let CUT = null;
 function storyStart(diff) { WEEK = { diff, step: -1, results: [] }; storyNext(); }
 function storyNext() {
@@ -592,8 +592,8 @@ function drawHUD(t, now) {
   const split = x0 + w * (1 - Math.max(0, Math.min(1, G.health)));
   g.fillStyle = CHARS[G.opp].color; g.fillRect(x0, hy, split - x0, 12); g.fillStyle = CHARS[G.player].color; g.fillRect(split, hy, x0 + w - split, 12);
   const bop = 1 + Math.max(0, 1 - beatPhase(t) * 4) * 0.12;
-  drawIcon(G.opp, split - 34, hy + 6, 74 * bop, G.health > 0.8, CHARS[G.opp].faces === 'left');
-  drawIcon(G.player, split + 34, hy + 6, 74 * bop, G.health < 0.2, CHARS[G.player].faces === 'right');
+  drawIcon(G.opp, split - 34, hy + 6, 89 * bop, G.health > 0.8, CHARS[G.opp].faces === 'left');
+  drawIcon(G.player, split + 34, hy + 6, 89 * bop, G.health < 0.2, CHARS[G.player].faces === 'right');
   const acc = (accuracy() * 100).toFixed(2);
   txt(`SCORE: ${G.score}   MISSES: ${G.misses}   ACCURACY: ${acc}%`, VW / 2, down ? 100 : VH - 36, 17, YEL, 'center');
   const total = G.S.endT, frac = Math.max(0, Math.min(1, t / total)), left = Math.max(0, total - t);
@@ -686,6 +686,11 @@ function drawMenus(now) {
   } else if (state === 'cutscene') {
     const name = CUT.list[CUT.panel], im = ART[name], lines = PANELS[name] || [];
     g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
+    if (!PANELS[name]) { // full-screen picture panel (his story drawings): tap / space = next
+      if (im) { const k = Math.min(VW / im.width, VH / im.height); g.drawImage(im, (VW - im.width * k) / 2, (VH - im.height * k) / 2, im.width * k, im.height * k); }
+      txt(IS_TOUCH ? 'tap: next' : 'SPACE: next   ESC: skip', VW - 20, VH - 16, 13, '#fff', 'right', NAVY, 3);
+      button(VW - 110, 14, 92, 38, 'SKIP', backKey, false, 16);
+    } else {
     if (im) { const k = Math.min(VW / im.width, (VH - 130) / im.height); g.drawImage(im, (VW - im.width * k) / 2, 6, im.width * k, im.height * k); }
     const [who, line] = lines[CUT.line] || ['', '']; const shown = line.slice(0, Math.floor((now - CUT.t) * 45));
     g.fillStyle = '#fff6d8'; rrect(30, VH - 130, VW - 60, 112, 14); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
@@ -695,6 +700,7 @@ function drawMenus(now) {
     wrap(shown, who ? 150 : 60, VH - 92, VW - (who ? 210 : 120), 26);
     txt(IS_TOUCH ? 'tap: next   (skip ⏭ top-right)' : 'ENTER: next   ESC: skip', VW - 50, VH - 30, 12, '#6a6a8a', 'right', null);
     button(VW - 110, 14, 92, 38, 'SKIP', backKey, false, 16);
+    }
   } else if (state === 'results' || state === 'weekdone') drawResults(now);
 }
 function wrap(s, x, y, maxW, lh) { const words = s.split(' '); let line = ''; for (const w of words) { const tst = line ? line + ' ' + w : w; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tst; } g.fillText(line, x, y); }
