@@ -417,7 +417,7 @@ const PANELS = {
   cut_end_1: [['', 'The last note rings out across the forest...']],
   cut_end_2: [['GLUBBB', 'we did it!! nose five!'], ['', 'BF high-fives the tip of the Glubbb\'s long nose. GLUBBB NATION cheers.'], ['', 'NEW: play as the Glubbb in Freeplay!']],
 };
-const STORY = [{ cut: ['story_panel1', 'story_panel2', 'story_panel3'] }, { song: 0 }, { cut: ['cut_after1'] }, { song: 1 }, { cut: ['cut_after2'] }, { song: 2 }, { cut: ['cut_after3_1', 'cut_after3_2', 'story_panel5', 'story_panel4'] }, { song: 3 }, { cut: ['story_panel6'] }, { done: true }];
+const STORY = [{ cut: ['story_panel1', 'story_panel2', 'story_panel3'] }, { song: 0 }, { cut: ['cut_after1'] }, { song: 1 }, { cut: ['cut_after2'] }, { song: 2 }, { cut: ['story_panel5', 'story_panel4'] }, { song: 3 }, { cut: ['story_panel6'] }, { done: true }];
 let CUT = null;
 function storyStart(diff) { WEEK = { diff, step: -1, results: [] }; storyNext(); }
 function storyNext() {
