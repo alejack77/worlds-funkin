@@ -9,3 +9,4 @@ fnf-linux/
 
 # copies of his drawings (crops for tools/story_v2), like art/ref
 tools/story_v2/raw/
+__pycache__/

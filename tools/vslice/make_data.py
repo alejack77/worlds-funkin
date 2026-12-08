@@ -12,7 +12,7 @@ w('_polymod_meta.json', {
     'description': "Glubbb from WORLDS (by Alejandro Jack & Poio) vs Boyfriend in the forest, and his friend Leafy in the finale. 4 songs: Glubbb Glubbb, Nose to Nose, Almond Water, Glubbb Nation (vs Leafy). Every song has Easy/Normal/Hard plus an Erect variation with Erect and NIGHTMARE.",
     'contributors': [{'name': 'Alejandro Jack', 'role': 'Glubbb design and drawings'}, {'name': 'Poio', 'role': 'WORLDS co-creator'}],
     'homepage': 'https://github.com/alejack77/worlds-funkin',
-    'api_version': '0.8.0', 'mod_version': '2.0.0', 'license': 'All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game\'s',
+    'api_version': '0.8.0', 'mod_version': '3.0.0', 'license': 'All rights reserved (Glubbb and WORLDS art); Boyfriend/GF are the base game\'s',
 })
 
 def sing(prefix, name_map):
