@@ -5,7 +5,7 @@
 // is flood-filled away from the edges (so white INSIDE the drawing, like BF's shirt or eyes, is kept), then the picture is
 // trimmed to the drawing and scaled to the character's on-stage height.
 const ART = {};
-const ART_VER = '23';
+const ART_VER = '24';
 const ART_LIST = {
   char: ['bf_idle', 'bf_left', 'bf_down', 'bf_up', 'bf_right', 'bf_miss', 'bf_taunt',
     'glubbb_idle', 'glubbb_left', 'glubbb_down', 'glubbb_up', 'glubbb_right', 'glubbb_miss', 'glubbb_taunt', 'leafy_idle', 'leafy_miss', 'leafy_glitch'],
@@ -136,6 +136,15 @@ function iconFor(ch, losing) {
 // If that fails (offline first run, blocked), the game falls back to the hand-coded Boyfriend in art/bf_*.png.
 const OFFICIAL_BASE = 'https://raw.githubusercontent.com/FunkinCrew/funkin.assets/main/';
 const OFFBF = { ok: false, img: null, anims: {}, base: null };
+// build 24: no blush on BF. The official sheet paints his cheeks/face shade in a pink salmon (248,149,135); we recolor it to a
+// warm tan skin shade by code, per frame on first use (cached), so the big 8192px sheet is never read whole on the iPad.
+function noBlush(d) { for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2];
+  if (d[i + 3] > 0 && r > 200 && gg > 110 && gg < 185 && b > 95 && b < 175 && r - gg > 55 && gg - b > -12 && gg - b < 40) { const k = (gg - 110) / 75; d[i] = 238; d[i + 1] = Math.round(184 + 10 * k); d[i + 2] = Math.round(146 + 10 * k); } } }
+const BFNB = {};
+function bfFrame(f) { const key = f.sx + ',' + f.sy + ',' + f.w + ',' + f.h; if (BFNB[key]) return BFNB[key];
+  const c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h);
+  try { const id = x.getImageData(0, 0, f.w, f.h); noBlush(id.data); x.putImageData(id, 0, 0); } catch (e) { /* tainted: keep as is */ }
+  return (BFNB[key] = c); }
 // animation offsets from the base game's Character setup (idle -5,0 / left 12,-6 / down -10,-50 / up -29,27 / right -38,-7 ...)
 const BF_ANIMS = {
   idle: ['BF idle dance', -5, 0], left: ['BF NOTE LEFT', 12, -6], down: ['BF NOTE DOWN', -10, -50], up: ['BF NOTE UP', -29, 27], right: ['BF NOTE RIGHT', -38, -7],
@@ -166,7 +175,7 @@ async function loadOfficialBF() {
 // Official FNF health icon (300x150, normal | losing). Kept on OFFBF so loadArt cannot overwrite it with the fallback drawing.
 async function loadOfficialBFIcon() {
   const ic = await loadImgCORS(OFFICIAL_BASE + 'preload/images/icons/icon-bf.png');
-  const mk = i => { const c = document.createElement('canvas'); c.width = c.height = 150; const x = c.getContext('2d'); x.translate(150, 0); x.scale(-1, 1); x.drawImage(ic, i * 150, 0, 150, 150, 0, 0, 150, 150); return c; };
+  const mk = i => { const c = document.createElement('canvas'); c.width = c.height = 150; const x = c.getContext('2d'); x.translate(150, 0); x.scale(-1, 1); x.drawImage(ic, i * 150, 0, 150, 150, 0, 0, 150, 150); try { const id = x.getImageData(0, 0, 150, 150); noBlush(id.data); x.putImageData(id, 0, 0); } catch (e) {} return c; };
   OFFBF.iconNorm = mk(0); OFFBF.iconLose = mk(1); OFFBF.icon = true;
   ART.icon_bf = OFFBF.iconNorm; ART.icon_bf_lose = OFFBF.iconLose;
 }

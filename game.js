@@ -128,8 +128,8 @@ function drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now) {
   g.beginPath(); g.ellipse(x, y + 3, C.h * 0.26, C.h * 0.05, 0, 0, 7); g.fill();
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(x, y); g.scale((flip ? -1 : 1) * s, s);
   const px = f.dx - OFFBF.base.x, py = f.dy - OFFBF.base.y;
-  g.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, px, py, f.w, f.h);
-  const tint = (col, a, k) => { let c = MISSFX[k]; if (!c) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
+  g.drawImage(bfFrame(f), px, py);
+  const tint = (col, a, k) => { let c = MISSFX[k]; if (!c) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(bfFrame(f), 0, 0); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
   if (live && pose === 'miss') { const age = now - anim.t, fl = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35); if (fl > 0.02) tint('rgba(128,40,210,1)', 0.62 * fl, 'offmiss'); }
   if (G && G.night) tint('rgba(40,55,140,1)', 0.12, 'offnight'); // light cool wash, still opaque
   if (C.dim) tint('rgba(40,0,12,1)', C.dim, 'offdim'); // spectator BF in the dark back
@@ -390,7 +390,7 @@ function drawBFDeath(now) {
   const x = D.x0 + (VW * 0.56 - D.x0) * ease, y = D.y0 + (VH * 0.78 - D.y0) * ease;
   g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(x, y); g.scale(s, s);
-  g.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, f.dx - OFFBF.base.x, f.dy - OFFBF.base.y, f.w, f.h); g.restore();
+  g.drawImage(bfFrame(f), f.dx - OFFBF.base.x, f.dy - OFFBF.base.y); g.restore();
   if (D.phase === 'confirm') { const a = Math.max(0, Math.min(1, (age - 0.9) / 1.6)); if (a > 0) { g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, 0, VW, VH); } }
   if (D.phase === 'loop') { g.globalAlpha = Math.min(1, age); txt(IS_TOUCH ? 'TAP TO RETRY' : 'ENTER: RETRY   ESC: QUIT', VW / 2, VH - 40, 22, YEL, 'center'); g.globalAlpha = 1; }
   if (IS_TOUCH && D.phase !== 'confirm') button(20, 20, 90, 40, 'QUIT', backKey, false, 16);
