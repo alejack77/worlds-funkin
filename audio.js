@@ -138,8 +138,8 @@ const SONGS = [
     prog: [[0, 'm9'], [5, '9'], [0, 'm9'], [5, '9'], [8, 'maj9'], [7, '7#9'], [3, 'maj7'], [7, '7#9']], speed: [1.6, 2.0, 2.5, 2.8, 3.1], blurb: 'Getting to know each other.' },
   { id: 'almond-water', name: 'Almond Water', bpm: 170, key: 57, mode: 'dorian', seed: 33, pairs: 9, dens: [2, 4], opp: 'glubbb', bg: 'bg_song3',
     prog: [[0, 'm9'], [5, '9'], [8, 'maj9'], [7, '7#9'], [0, 'm11'], [5, '9'], [3, 'maj9'], [7, '7#9']], speed: [1.7, 2.2, 2.7, 3.0, 3.3], blurb: 'Best friends... almost.' },
-  { id: 'glubbb-nation', name: 'Glubbb Nation', bpm: 182, key: 48, mode: 'minor', seed: 45, pairs: 10, dens: [3, 4], opp: 'leafy', bg: 'bg_song4',
-    prog: [[0, 'm9'], [8, 'maj9'], [5, 'm9'], [7, '7#9'], [3, 'maj9'], [10, '9'], [8, 'maj7'], [7, '7#9']], speed: [1.8, 2.3, 2.9, 3.2, 3.5], blurb: 'The big finale: Leafy vs BF!' },
+  { id: 'glubbb-nation', name: 'Glubbb Nation', bpm: 182, key: 45, mode: 'minor', seed: 45, pairs: 10, dens: [3, 4], opp: 'leafy', bg: 'bg_song4', creepy: true, // build 23: creepy .exe finale - lower key, dark minor (i - bII - iv - V), echo + pad + bell
+    prog: [[0, 'm9'], [1, 'maj7'], [5, 'm9'], [7, '7#9'], [0, 'm11'], [8, 'maj7'], [1, 'maj7'], [7, '7#9']], speed: [1.8, 2.3, 2.9, 3.2, 3.5], blurb: 'The creepy finale: Glubbb vs Leafy.exe!' },
 ];
 // NIGHTMARE difficulty of Glubbb Glubbb: the same moody minor-key remix and night forest, with a harder chart (dense 16ths, jacks, chords)
 const SONG_NIGHT = { id: 'glubbb-glubbb-night', name: 'Glubbb Glubbb (Nightmare)', bpm: 140, key: 53, mode: 'minor', seed: 7, pairs: 10, dens: [4, 4], opp: 'glubbb', stage: 4, night: true, nightmareChart: true,
@@ -269,7 +269,7 @@ function buildSong(def) {
     // EP comp + brass
     const vs = voice(root + 12, ints);
     for (const [s, len] of (def.night ? COMPNIGHT : COMP)) ev.push({ t: step(s), k: 'ep', ms: vs, d: len * sd });
-    if (def.night) { ev.push({ t: t0, k: 'pad', ms: vs, d: 16 * sd }); if (b % 2 === 0) ev.push({ t: step(8), k: 'ping', m: def.key + 36 + ints[(b / 2 | 0) % ints.length] }); }
+    if (def.night || def.creepy) { ev.push({ t: t0, k: 'pad', ms: vs, d: 16 * sd }); if (b % 2 === 0) ev.push({ t: step(8), k: 'ping', m: def.key + 36 + ints[(b / 2 | 0) % ints.length] }); }
     if (b % 4 === 3 || fast) ev.push({ t: step(14), k: 'brass', ms: voice(def.key + chordAt(b + 1)[0], CHORD[chordAt(b + 1)[1]]), d: sd * 2 });
   }
   if (def.night) for (const e of ev) if (e.k === 'kick' || e.k === 'snare' || e.k === 'hat' || e.k === 'crash') e.v = (e.v || 1) * 0.6;

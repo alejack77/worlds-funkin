@@ -132,6 +132,7 @@ function drawOfficialBF(C, x, y, flip, pose, live, anim, beatPh, now) {
   const tint = (col, a, k) => { let c = MISSFX[k]; if (!c) c = MISSFX[k] = mkc(f.w, f.h); const cx = c.getContext('2d'); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, f.w, f.h); cx.drawImage(OFFBF.img, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = col; cx.fillRect(0, 0, f.w, f.h); g.globalAlpha = a; g.drawImage(c, px, py); g.globalAlpha = 1; };
   if (live && pose === 'miss') { const age = now - anim.t, fl = Math.max(0, 1 - age * 2.2) * (Math.sin(age * 55) > -0.2 ? 1 : 0.35); if (fl > 0.02) tint('rgba(128,40,210,1)', 0.62 * fl, 'offmiss'); }
   if (G && G.night) tint('rgba(40,55,140,1)', 0.12, 'offnight'); // light cool wash, still opaque
+  if (C.dim) tint('rgba(40,0,12,1)', C.dim, 'offdim'); // spectator BF in the dark back
   g.restore();
 }
 // Glubbb v3 sprite sheet: frames at 24fps like the base game, idle restarts on every beat, sing frames hit then hold
@@ -240,15 +241,16 @@ function startSong(idx, diff, opts = {}) {
   const asGlubbb = !!opts.asGlubbb;
   let player = asGlubbb ? 'glubbb' : 'bf', opp = def.opp, partner = null;
   if (asGlubbb) opp = 'bf';
+  const creepy = !!def.creepy; if (creepy) { player = 'glubbb'; opp = 'leafy'; } // build 23: Glubbb Nation - you play as Glubbb vs Leafy.exe, BF watches from the back
   if (G && G.buses) stopMusic();
   const buses = { music: ac.createGain(), p: ac.createGain(), o: ac.createGain() };
   buses.music.gain.value = 0.8; buses.p.gain.value = 1; buses.o.gain.value = 0.9;
   for (const k in buses) buses[k].connect(AU.master);
-  let fx = null; if (def.night) { // night: a dotted-eighth echo on everything, for the spooky tail
+  let fx = null; if (def.night || def.creepy) { // night: a dotted-eighth echo on everything, for the spooky tail
     const d = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); d.delayTime.value = 60 / def.bpm * 0.75; fb.gain.value = 0.34; wet.gain.value = 0.22;
     for (const k in buses) buses[k].connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(AU.master); fx = [d, fb, wet]; }
   G = window.G = {
-    mode: opts.mode || 'free', idx, diff, def, S, notes: chartFor(S, def, diff), player, opp, partner, asGlubbb, buses, fx, songId: SONGS[idx].id, night: !!def.night,
+    mode: opts.mode || 'free', idx, diff, def, S, notes: chartFor(S, def, diff), player, opp, partner, asGlubbb, buses, fx, songId: SONGS[idx].id, night: !!def.night, creepy, spectator: creepy ? 'bf' : null,
     voices: { player: CHARS[player].voice, opp: CHARS[opp].voice, partner: partner ? CHARS[partner].voice : 'bf' },
     startAt: ac.currentTime + 0.4, ei: 0, health: 0.5, score: 0, combo: 0, maxCombo: 0, misses: 0, hits: 0, accSum: 0, judged: 0,
     counts: { sick: 0, good: 0, bad: 0 }, anims: {}, pressed: [false, false, false, false], strumFx: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -510,10 +512,12 @@ function drawWorld(si, t, beatPh, now) {
   g.save(); g.translate(VW / 2, VH / 2); g.scale(G ? G.zoom : 1, G ? G.zoom : 1); g.translate(-VW / 2, -VH / 2);
   const camX = G ? G.camX : 0;
   drawStage(si, camX, now, beatPh);
+  if (G && G.creepy) creepySky(now);
   g.translate(-camX * 0.9, 0);
   // speakers (GF spot)
   drawLog(485, 424);
   const sp = ART.speakers; if (sp) { const k = 0.9; g.drawImage(sp, 485 - sp.width * k / 2, 425 - sp.height * k, sp.width * k, sp.height * k + (beatPh < 0.15 ? 3 : 0)); }
+  if (G && G.spectator) drawSpectatorBF(now, beatPh); // BF watches from on top of the speakers
   const A = G ? G.anims : {};
   if (G) {
     const team = G.def.team;
@@ -522,6 +526,31 @@ function drawWorld(si, t, beatPh, now) {
   }
   g.translate(camX * 0.9, 0); drawForestFront(si, camX, now);
   g.restore();
+  if (G && G.creepy) creepyFront(now, beatPh);
+}
+// ---------- build 23: creepy Glubbb Nation (red sky + red moon, fog, red vignette, glitch flashes; nothing gory)
+function creepySky(now) {
+  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(255,70,64)'; g.fillRect(-60, -60, VW + 120, VH + 120); // everything goes blood-red / dark
+  g.globalCompositeOperation = 'source-over';
+  const sky = g.createLinearGradient(0, 0, 0, VH * 0.6); sky.addColorStop(0, 'rgba(70,0,8,.55)'); sky.addColorStop(1, 'rgba(70,0,8,0)'); g.fillStyle = sky; g.fillRect(-60, -60, VW + 120, VH * 0.6 + 60);
+  const mg = g.createRadialGradient(510, 110, 20, 510, 110, 120); mg.addColorStop(0, 'rgba(255,40,30,.45)'); mg.addColorStop(1, 'rgba(255,40,30,0)'); g.fillStyle = mg; g.fillRect(380, 0, 260, 240); // red moon glow
+  for (let i = 0; i < 3; i++) { // drifting fog bands
+    const y = 330 + i * 55, a = (0.24 - i * 0.05) * (0.75 + 0.25 * Math.sin(now * 0.6 + i * 2));
+    const fg = g.createLinearGradient(0, y - 40, 0, y + 40); fg.addColorStop(0, 'rgba(60,20,30,0)'); fg.addColorStop(0.5, 'rgba(90,40,50,' + a + ')'); fg.addColorStop(1, 'rgba(60,20,30,0)');
+    g.fillStyle = fg; g.fillRect(-60, y - 40, VW + 120, 80);
+  }
+  g.restore();
+}
+function drawSpectatorBF(now, beatPh) { // BF in the back watching (like VS Metal Sonic): smaller, darker, idle-bopping
+  g.save();
+  const C = Object.assign({}, CHARS.bf, { h: 150, dim: 0.42 });
+  if (OFFBF.ok) drawOfficialBF(C, 485, 300, false, 'idle', false, null, beatPh, now); else drawChar('bf', 485, 300, 'left', null, beatPh, now, 150);
+  g.restore();
+}
+function creepyFront(now, beatPh) {
+  const v = g.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.65); v.addColorStop(0, 'rgba(60,0,0,0)'); v.addColorStop(1, 'rgba(70,0,6,.7)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH);
+  const k = Math.floor(now * 12), on = (k % 97) < 2 || (k % 53) === 0; // short, occasional glitch flashes
+  if (on) { g.save(); g.globalAlpha = 0.35; for (let i = 0; i < 14; i++) { const y = (Math.sin(k * 7.1 + i * 3.3) * 0.5 + 0.5) * VH, h = 2 + (i * 7 + k) % 9; g.fillStyle = i % 3 ? 'rgba(255,255,255,.5)' : 'rgba(255,0,40,.7)'; g.fillRect(0, y, VW, h); } g.restore(); }
 }
 // official FNF arrows (art.js OFFNOTE). NS = scale: 157 px sprites -> ~66 px on the 960x540 stage
 const NS = 0.42;
